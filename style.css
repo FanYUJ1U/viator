@@ -1,16 +1,4 @@
 @font-face {
-  font-family: Song;
-  src: url(assets/song-bold.woff2);
-  font-display: swap;
-  font-weight: 700;
-}
-@font-face {
-  font-family: Song;
-  src: url(assets/song-regular.woff2);
-  font-display: swap;
-  font-weight: 400;
-}
-@font-face {
   font-family: EB;
   src: url(assets/eb-roman.woff2);
   font-display: swap;
@@ -34,7 +22,7 @@
   --blue: #123ebf;
   --paper: #f4f6f7;
   --latin: EB, Georgia, serif;
-  --zh: Song, 'Songti SC', 'Noto Serif CJK SC', SimSun, serif;
+  --zh: 'Noto Serif SC', 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', SimSun, serif;
   --mono: 'Courier New', monospace;
   --rule: #22335542;
   --gray: #475363;
