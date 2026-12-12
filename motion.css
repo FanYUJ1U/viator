@@ -1,0 +1,761 @@
+/* The opening. The vanishing point of the arcade, sun and title stay on one axis. */
+#overture {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 15;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #fff, #e3e8f1);
+  color: #153fb5;
+  pointer-events: auto;
+  cursor: pointer;
+  animation: unseal 3.02s cubic-bezier(0.72, 0.02, 0.28, 0.98) both;
+}
+#overture:before {
+  content: '';
+  position: absolute;
+  inset: -25%;
+  background:
+    linear-gradient(transparent calc(50% - 0.5px), #0f3dc3aa 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(90deg, transparent calc(50% - 0.5px), #0f3dc388 50%, transparent calc(50% + 0.5px));
+  animation: axis 1.65s cubic-bezier(0.7, 0.02, 0.14, 1) both;
+}
+#overture:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url(assets/paper.svg);
+  opacity: 0.29;
+  pointer-events: none;
+}
+.passage {
+  position: absolute;
+  inset: 0;
+  opacity: 0.56;
+  animation: approach 3.05s cubic-bezier(0.59, 0.1, 0.22, 0.93) both;
+}
+.orbis {
+  position: absolute;
+  width: min(86vw, 82svh);
+  aspect-ratio: 1;
+  animation: unwind 2.92s cubic-bezier(0.55, 0.03, 0.1, 0.99) both;
+}
+.orbis svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.orbit-open {
+  animation: spin-up 2.9s cubic-bezier(0.66, 0.04, 0.14, 1) both;
+}
+.act-ink {
+  position: absolute;
+  width: min(95vw, 94svh);
+  height: min(95vw, 94svh);
+  mix-blend-mode: multiply;
+  animation: ink-close 3s ease both;
+}
+.act-ink img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  clip-path: polygon(
+    calc(var(--n) * 24% - 30%) 0,
+    calc(var(--n) * 24% - 5.95%) 0,
+    calc(var(--n) * 24% + 24.05%) 100%,
+    calc(var(--n) * 24%) 100%
+  );
+  animation: register 1.08s cubic-bezier(0.57, 0.04, 0.22, 1) calc(0.34s + var(--n) * 0.052s) both;
+}
+.act-label {
+  position: absolute;
+  inset: 6% 5% auto;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  font: 600 clamp(12px, 0.97vw, 20px) var(--latin);
+  letter-spacing: 0.16em;
+}
+.act-label i {
+  flex: 1;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+  transform-origin: left;
+  animation: stretch 1.3s cubic-bezier(0.2, 0.55, 0.14, 1);
+}
+.intro-type {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 1em;
+  z-index: 2;
+  animation: manifest 3s ease both;
+}
+.intro-type div {
+  font: 700 calc(var(--fit, 1) * clamp(54px, min(16vw, 13svh), 185px))/1.4 var(--zh);
+  letter-spacing: 0.12em;
+  padding-left: 0.12em;
+  white-space: nowrap;
+}
+.intro-type p {
+  font: italic clamp(26px, min(7.4vw, 6svh), 92px)/1.2 var(--latin);
+  letter-spacing: 0.05em;
+}
+#skip-intro {
+  position: absolute;
+  right: 5%;
+  bottom: 5%;
+  z-index: 4;
+  display: flex;
+  gap: 12px;
+  font: 700 14px/1 var(--zh);
+  letter-spacing: 0.1em;
+  color: #163590;
+  height: 46px;
+  outline: none;
+}
+#skip-intro kbd {
+  border-color: currentColor;
+}
+#skip-intro svg {
+  width: 34px;
+  height: 17px;
+}
+#overture .meter {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: #1042b9;
+  transform-origin: left;
+  animation: stretch 2.6s linear both;
+}
+@keyframes axis {
+  0% {
+    transform: scale(0.04) rotate(-90deg);
+  }
+  43% {
+    transform: scale(0.8) rotate(0);
+  }
+  to {
+    transform: scale(2) rotate(18deg);
+  }
+}
+@keyframes approach {
+  0% {
+    transform: scale(0.84);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.56;
+  }
+  63% {
+    transform: scale(1.18);
+    opacity: 0.24;
+  }
+  90%,
+  100% {
+    transform: scale(1.8);
+    opacity: 0.38;
+  }
+}
+@keyframes unwind {
+  0% {
+    transform: scale(0.18);
+  }
+  22% {
+    transform: scale(0.78);
+  }
+  60% {
+    transform: scale(1.44);
+  }
+  85%,
+  100% {
+    transform: scale(1.7);
+    opacity: 0.15;
+  }
+}
+@keyframes spin-up {
+  from {
+    transform: rotate(-170deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+@keyframes register {
+  from {
+    transform: translate(calc(var(--y) * -25%), calc(var(--y) * -85%));
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ink-close {
+  0%,
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  57% {
+    opacity: 0.8;
+  }
+  72%,
+  100% {
+    transform: scale(1.52);
+    opacity: 0.086;
+  }
+}
+@keyframes manifest {
+  0%,
+  47% {
+    opacity: 0;
+    transform: translateY(16px);
+    clip-path: polygon(-25% 0, -5% 0, -25% 100%, -25% 100%);
+  }
+  65%,
+  86% {
+    opacity: 1;
+    transform: none;
+    clip-path: polygon(-25% 0, 130% 0, 100% 100%, -25% 100%);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+    clip-path: polygon(-25% 0, 130% 0, 100% 100%, -25% 100%);
+  }
+}
+@keyframes unseal {
+  0%,
+  82% {
+    clip-path: polygon(0 0, 130% 0, 110% 100%, 0 100%);
+  }
+  100% {
+    clip-path: polygon(0 0, 0 0, -22% 100%, 0 100%);
+  }
+}
+@keyframes stretch {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* Page switch, paired planes and a chapter impression */
+#shutter {
+  position: fixed;
+  inset: 0;
+  z-index: 14;
+  display: none;
+  pointer-events: none;
+  overflow: hidden;
+  color: #fff;
+}
+#shutter.sweeping {
+  display: grid;
+  place-items: center;
+}
+#shutter i {
+  position: absolute;
+  inset: -10% -26%;
+  background: #141e33;
+  transform: skew(-18deg);
+  animation: shut 0.82s cubic-bezier(0.67, 0.01, 0.28, 1) both;
+}
+#shutter i:nth-child(2) {
+  background: #c3d9f6;
+  animation-delay: 0.05s;
+}
+#shutter i:nth-child(3) {
+  background: linear-gradient(125deg, #103694, #174dda 58%, #173282);
+  animation-delay: 0.09s;
+}
+#shutter i:nth-child(3):before {
+  content: '';
+  position: absolute;
+  inset: -18% 10%;
+  background: url(assets/arcade.svg) center/cover;
+  filter: grayscale(1) brightness(3);
+  opacity: 0.5;
+  transform: skew(18deg);
+}
+#shutter > div {
+  position: relative;
+  text-align: center;
+  animation: imprint 0.87s ease both;
+}
+#shutter small {
+  font: 400 14px var(--zh);
+  letter-spacing: 0.32em;
+}
+#shutter span {
+  display: block;
+  font: italic clamp(62px, 10vw, 180px)/1.05 var(--latin);
+  letter-spacing: -0.04em;
+}
+@keyframes shut {
+  0% {
+    transform: skew(-18deg) translateX(-101%);
+  }
+  41%,
+  57% {
+    transform: skew(-18deg) translateX(0);
+  }
+  100% {
+    transform: skew(-18deg) translateX(101%);
+  }
+}
+@keyframes imprint {
+  0%,
+  20% {
+    opacity: 0;
+    transform: translate(-12%, 0);
+  }
+  39%,
+  61% {
+    opacity: 1;
+    transform: none;
+  }
+  82%,
+  100% {
+    opacity: 0;
+    transform: translate(12%, 0);
+  }
+}
+.exiting main {
+  animation: recede 0.42s ease-out both;
+}
+@keyframes recede {
+  to {
+    transform: translateX(3vw);
+    opacity: 0.45;
+  }
+}
+.entering main {
+  animation: settle 0.51s cubic-bezier(0.04, 0.57, 0.25, 1) both;
+}
+@keyframes settle {
+  from {
+    transform: translateX(-4vw);
+    opacity: 0.1;
+  }
+}
+.arriving .choice,
+.entering .choice {
+  animation: arrive 0.49s cubic-bezier(0.16, 0.68, 0.19, 1) calc(var(--order) * 0.075s) both;
+}
+.arriving .signature {
+  animation: arrive 0.7s cubic-bezier(0.16, 0.68, 0.19, 1) both;
+}
+@keyframes arrive {
+  from {
+    translate: 3.2vw 0;
+    opacity: 0;
+  }
+}
+.print.live img {
+  animation: reprint 0.58s cubic-bezier(0.21, 0.75, 0.19, 1) both;
+}
+@keyframes reprint {
+  0% {
+    clip-path: polygon(0 0, 7% 0, 2% 45%, 34% 45%, 29% 80%, 5% 80%, 0 100%, 0 100%);
+  }
+  50% {
+    clip-path: polygon(0 0, 82% 0, 70% 45%, 99% 45%, 91% 80%, 63% 80%, 58% 100%, 0 100%);
+  }
+  100% {
+    clip-path: polygon(0 0, 108% 0, 103% 45%, 118% 45%, 112% 80%, 105% 80%, 100% 100%, 0 100%);
+  }
+}
+.rotor {
+  animation: spin 96s linear infinite;
+}
+.satellite {
+  animation: spin 42s reverse linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+#motes {
+  z-index: 16;
+}
+#motes b {
+  background: var(--blue);
+  position: absolute;
+  width: 3px;
+  height: 6px;
+  transform: skew(23deg);
+  animation: rise 9s linear infinite;
+}
+#motes b:nth-child(3n) {
+  width: 10px;
+  height: 11px;
+  clip-path: polygon(50% 0, 59% 43%, 100% 50%, 59% 56%, 50% 100%, 40% 56%, 0 50%, 40% 44%);
+  background: var(--ink);
+}
+#motes b:nth-child(4n) {
+  width: 9px;
+  height: 2px;
+  opacity: 0.5;
+}
+@keyframes rise {
+  0% {
+    transform: translate(0, 19vh) rotate(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.62;
+  }
+  70% {
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate(7vw, -24vh) rotate(175deg);
+    opacity: 0;
+  }
+}
+.ping {
+  position: absolute;
+  color: var(--blue);
+  width: 62px;
+  height: 62px;
+  animation: ping 0.62s ease-out both;
+  border: 1px solid;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.ping svg {
+  width: 22px;
+  height: 22px;
+}
+@keyframes ping {
+  0% {
+    transform: translate(-50%, -50%) scale(0.15);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.6) rotate(29deg);
+    opacity: 0;
+  }
+}
+::view-transition-new(root) {
+  animation: develop 0.69s cubic-bezier(0.36, 0.06, 0.35, 1) both;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+@keyframes develop {
+  from {
+    clip-path: circle(0 at 91% 5%);
+  }
+  to {
+    clip-path: circle(150% at 91% 5%);
+  }
+}
+@media (max-width: 800px) {
+  #skip-intro kbd {
+    display: none;
+  }
+  .act-label {
+    font-size: 11px;
+    gap: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .act-ink,
+  .orbis {
+    opacity: 0.12;
+  }
+}
+#app {
+  position: relative;
+  overflow: clip;
+}
+html,
+body {
+  overflow: clip;
+}
+#reveal {
+  position: absolute;
+  left: calc(31.7% + var(--art) * 0.38);
+  top: calc(52% + var(--art) * 0.36);
+  z-index: 3;
+  min-height: 41px;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--blue);
+}
+#reveal svg {
+  width: 26px;
+  height: 26px;
+  transition: transform 0.38s;
+}
+#reveal:hover svg {
+  transform: rotate(180deg);
+}
+#exposure {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  background: #fbfbfa;
+  color: #101828;
+  border: none;
+  padding: 0;
+  overflow: hidden;
+  --ratio: 50%;
+}
+#exposure[open] {
+  animation: exp-in 0.5s ease;
+}
+@keyframes exp-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+#exposure::backdrop {
+  background: #132034a8;
+}
+.exp-plate {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(#fff, #ebeff3);
+  isolation: isolate;
+}
+.exp-plate:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url(assets/arcade.svg) center center/cover;
+  opacity: 0.17;
+}
+.exp-plate:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(90deg, #07378d0f 1px, transparent 1px), linear-gradient(#07378d0f 1px, transparent 1px);
+  background-size: 42px 42px;
+}
+.exp-plate img {
+  width: min(94vw, 82svh);
+  mix-blend-mode: multiply;
+  user-select: none;
+}
+.exp-plate span {
+  position: absolute;
+  left: 4vw;
+  bottom: 5%;
+  font: 700 13px var(--zh);
+  letter-spacing: 0.12em;
+}
+.blue-plate {
+  background: radial-gradient(#0d40b7, #061e76);
+  color: #fff;
+  clip-path: inset(0 0 0 var(--ratio));
+}
+.blue-plate:before {
+  filter: brightness(5);
+  opacity: 0.26;
+}
+.blue-plate:after {
+  filter: brightness(10) invert(1);
+  opacity: 0.49;
+}
+.blue-plate img {
+  filter: url(#engrave);
+  mix-blend-mode: screen;
+}
+.blue-plate span {
+  left: auto;
+  right: 4vw;
+}
+.exp-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--ratio);
+  width: 1px;
+  background: white;
+  border-left: 1px solid #0d216f;
+  pointer-events: none;
+}
+.exp-line b,
+.exp-line output {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  color: white;
+  background: #121c30;
+  border: 1px solid white;
+}
+.exp-line b {
+  height: 56px;
+  width: 56px;
+  border-radius: 50%;
+  text-align: center;
+  font:
+    500 24px/50px EB,
+    serif;
+}
+.exp-line output {
+  top: 10%;
+  font: 12px var(--mono);
+  padding: 4px 7px;
+}
+#split {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: ew-resize;
+  margin: 0;
+  touch-action: none;
+  z-index: 2;
+}
+.exp-head,
+.exp-tools,
+.exp-tip {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  z-index: 3;
+  color: white;
+  mix-blend-mode: difference;
+}
+.exp-head {
+  top: 4%;
+  left: 4%;
+  right: 4%;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.exp-head h2 {
+  font: 700 24px var(--zh);
+  letter-spacing: 0.2em;
+}
+.exp-head button {
+  pointer-events: auto;
+  width: 44px;
+  height: 44px;
+  font-size: 26px;
+}
+.exp-tools {
+  bottom: 3.8%;
+  left: 50%;
+  transform: translateX(-50%);
+  justify-content: center;
+  gap: 3vw;
+}
+.exp-tools button {
+  width: 54px;
+  height: 45px;
+}
+.exp-tools button:first-child svg {
+  rotate: 180deg;
+}
+.exp-tools svg {
+  width: 38px;
+  height: 20px;
+}
+.exp-tools span {
+  font: italic 22px var(--latin);
+  white-space: nowrap;
+}
+.exp-tip {
+  top: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+  pointer-events: none;
+}
+@media (max-width: 800px), (max-aspect-ratio: 17/20) {
+  #reveal {
+    left: auto;
+    right: 7%;
+    top: auto;
+    bottom: 43%;
+  }
+  #reveal svg {
+    width: 22px;
+    height: 22px;
+  }
+  .exp-tools {
+    bottom: 7.5%;
+  }
+  .exp-tools span {
+    font-size: 19px;
+  }
+  .exp-plate span {
+    bottom: 2.8%;
+    font-size: 10px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #reveal {
+    left: calc(29% + var(--art) * 0.39);
+    right: auto;
+    top: auto;
+    bottom: 3%;
+    font-size: 12px;
+  }
+  #reveal svg {
+    width: 19px;
+    height: 19px;
+  }
+  .exp-plate img {
+    width: min(94vw, 69svh);
+  }
+  .exp-tools {
+    bottom: 1%;
+  }
+}
+/* Keep transparent portions registered with the page background on transitions. */
+:is(.exiting, .entering) main {
+  mix-blend-mode: multiply;
+}
+.night :is(.exiting, .entering) main {
+  mix-blend-mode: screen;
+}
+@media (max-width: 480px) {
+  #reveal {
+    min-width: 72px;
+    font-size: 13px;
+  }
+  .hints:after {
+    font-size: 10px;
+  }
+}

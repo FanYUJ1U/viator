@@ -1,0 +1,403 @@
+const $ = (s) => document.querySelector(s),
+  $$ = (s) => Array.from(document.querySelectorAll(s));
+const app = id('app'),
+  op = id('overture'),
+  shutter = id('shutter'),
+  player = id('player');
+const hover = matchMedia('(hover:hover) and (pointer:fine)');
+let pointerIndex = 0,
+  shown = '',
+  currentArticle = 0,
+  pending = false,
+  latest = '',
+  doneIntro,
+  toastClock;
+const texts = (s, val) => $$(s).forEach((el) => (el.textContent = val));
+texts('[data-brand],.act-label span:first-child', archiveData.brand);
+texts('[data-title]', archiveData.title);
+texts('[data-subtitle]', archiveData.subtitle);
+const narrowTitle = Math.min(1, 4 / Array.from(archiveData.title).length);
+document.documentElement.style.setProperty('--fit', narrowTitle);
+function toast(msg) {
+  const t = $('.toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastClock);
+  toastClock = setTimeout(() => t.classList.remove('show'), 2100);
+}
+const urlFor = (key) => (key === 'home' ? '#home' : '#' + key);
+const choose = (i) => {
+  pointerIndex = (i + chapters.length) % chapters.length;
+  const [key, en, zh, art, roman] = chapters[pointerIndex];
+  $$('.choice').forEach((el, n) => el.classList.toggle('selected', n === pointerIndex));
+  $$('.print').forEach((el, n) => el.classList.toggle('live', n === pointerIndex));
+  hero.dataset.subject = key;
+  $('.art-action').setAttribute('aria-label', '进入' + zh);
+  $('.current').textContent = pad(pointerIndex + 1);
+  $('.ruler i').style.transform = 'translateX(' + pointerIndex * 100 + '%)';
+  $('.sig-head span:first-child').textContent = roman + '.';
+  $('.sig-head span:nth-child(3)').textContent = art.toUpperCase();
+};
+for (const [i, [key, en, zh]] of chapters.entries()) {
+  const el = document.createElement('a');
+  el.href = urlFor(key);
+  el.className = 'choice';
+  el.style.setProperty('--order', i);
+  el.innerHTML =
+    '<span class="pin">' +
+    icon('cross') +
+    '</span><span class="idx">' +
+    pad(i + 1) +
+    '</span><span class="entry-name" lang="en">' +
+    en +
+    '</span><span class="cn">' +
+    zh +
+    '</span><svg class="turn-arrow" aria-hidden="true"><use href="#arrow"/></svg>';
+  el.addEventListener('pointerenter', (ev) => {
+    if (ev.pointerType === 'mouse' && hover.matches && !pending && op.hidden) choose(i);
+  });
+  el.onfocus = () => {
+    if (!pending) choose(i);
+  };
+  el.onclick = () => choose(i);
+  id('menu').append(el);
+  const link = document.createElement('a');
+  link.href = urlFor(key);
+  link.textContent = zh;
+  id('inner-nav').append(link);
+}
+choose(0);
+function routeInfo(target) {
+  const [key, ref] = target.split('/');
+  const n = chapters.findIndex((r) => r[0] === key);
+  const count = key === 'works' ? archiveData.works.length : key === 'journal' ? archiveData.journal.length : 0;
+  const index = Math.max(0, Math.min(count - 1, (parseInt(ref, 10) || 1) - 1));
+  return { key: n < 0 ? 'home' : key, n, index };
+}
+function mount(target, initial = false) {
+  const { key, n, index } = routeInfo(target);
+  const page = id(key),
+    changed = shown !== key;
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+  if (n >= 0) choose(n);
+  shown = key;
+  currentArticle = index;
+  app.dataset.screen = key;
+  $$('main>section').forEach((el) => (el.hidden = el !== page));
+  if (key === 'works') renderGallery(page, index);
+  if (key === 'journal') renderJournal(page, index);
+  if (key === 'profile') renderProfile(page);
+  if (key === 'contact') renderContact(page);
+  $$('#inner-nav a').forEach((el, i) => {
+    if (n === i) el.setAttribute('aria-current', 'page');
+    else el.removeAttribute('aria-current');
+  });
+  document.title = (n === -1 ? '' : chapters[n][2] + ' · ') + archiveData.title + ' · ' + archiveData.brand;
+  const hints = $('.hints');
+  hints.innerHTML =
+    n < 0
+      ? '<span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>ENTER</kbd> 进入</span>'
+      : '<span><kbd>ESC</kbd> 主菜单</span>';
+  if (n < 0) hints.dataset.touch = '左右滑动画面切换';
+  else hints.dataset.touch = chapters[n][1] + ' · ' + chapters[n][2];
+  if (changed) {
+    if (!initial) {
+      page.tabIndex = -1;
+      page.focus({ preventScroll: true });
+    }
+    page.scrollTop = 0;
+  }
+}
+function route() {
+  const value = location.hash.slice(1) || 'home';
+  const { key, n } = routeInfo(value);
+  latest = value;
+  togglePlayer(false);
+  stopIntro();
+  if (id('exposure').open) id('exposure').close();
+  if (pending) return;
+  if (!shown || key === shown || reduce.matches) {
+    mount(value, !shown);
+    return;
+  }
+  pending = true;
+  if (n >= 0) choose(n);
+  shutter.querySelector('small').textContent = n < 0 ? '00 / 序章' : pad(n + 1) + ' / ' + chapters[n][2];
+  shutter.querySelector('span').textContent = n < 0 ? 'Prologue' : chapters[n][1];
+  shutter.classList.add('sweeping');
+  app.classList.add('exiting');
+  setTimeout(() => {
+    app.classList.remove('exiting');
+    mount(latest);
+    app.classList.add('entering');
+    setTimeout(() => {
+      pending = false;
+      shutter.classList.remove('sweeping');
+      app.classList.remove('entering');
+      const now = routeInfo(latest);
+      if (now.key !== shown || now.index !== currentArticle) route();
+    }, 510);
+  }, 405);
+}
+window.go = (path) => {
+  if (location.hash !== urlFor(path)) location.hash = path;
+  else route();
+};
+window.addEventListener('hashchange', route);
+function stopIntro() {
+  if (op.hidden) return;
+  clearTimeout(doneIntro);
+  op.hidden = true;
+  app.inert = false;
+  app.classList.add('arriving');
+  setTimeout(() => app.classList.remove('arriving'), 830);
+}
+function startIntro() {
+  togglePlayer(false);
+  clearTimeout(doneIntro);
+  op.hidden = false;
+  app.inert = true;
+  id('skip-intro').focus({ preventScroll: true });
+  doneIntro = setTimeout(stopIntro, reduce.matches ? 1200 : 3010);
+}
+op.onclick = stopIntro;
+id('replay').onclick = startIntro;
+route();
+if (shown === 'home' && !location.hash && !reduce.matches) startIntro();
+const action = $('.art-action');
+let drag = null,
+  swiped = false,
+  wheelAt = 0;
+action.onpointerdown = (e) => {
+  drag = [e.clientX, e.clientY];
+  swiped = false;
+  action.setPointerCapture(e.pointerId);
+};
+action.onpointerup = (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag[0],
+    dy = e.clientY - drag[1],
+    max = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+  drag = null;
+  if (Math.abs(max) > 32) {
+    choose(pointerIndex - Math.sign(max));
+    swiped = true;
+  }
+};
+action.onpointercancel = () => (drag = null);
+action.onclick = (e) => {
+  if (!swiped || e.detail === 0) go(chapters[pointerIndex][0]);
+  swiped = false;
+};
+id('home').addEventListener(
+  'wheel',
+  (e) => {
+    if (e.ctrlKey || Math.abs(e.deltaY) < 15 || !op.hidden || pending || Date.now() - wheelAt < 550) return;
+    wheelAt = Date.now();
+    choose(pointerIndex + Math.sign(e.deltaY));
+  },
+  { passive: true },
+);
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || id('exposure').open) return;
+  if (!op.hidden) {
+    if (['Escape', 'Enter', ' '].includes(e.key)) {
+      e.preventDefault();
+      stopIntro();
+    }
+    return;
+  }
+  if (e.key === 'Escape' && !player.hidden) {
+    togglePlayer(false);
+    id('player-toggle').focus();
+    return;
+  }
+  if (e.key === 'Escape' && shown !== 'home') {
+    go('home');
+    return;
+  }
+  if (pending || !player.hidden || e.target.matches('input,textarea,select')) return;
+  if (shown === 'home') {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+      choose(pointerIndex + (['ArrowUp', 'ArrowLeft'].includes(e.key) ? -1 : 1));
+      if (e.target.closest('a,button')) $$('.choice')[pointerIndex].focus({ preventScroll: true });
+    }
+    if (e.key === 'Enter' && !e.target.closest('button, a')) go(chapters[pointerIndex][0]);
+  } else if (shown === 'journal' && ['ArrowRight', 'ArrowLeft'].includes(e.key)) {
+    const length = archiveData.journal.length;
+    e.preventDefault();
+    go('journal/' + (((currentArticle + (e.key === 'ArrowRight' ? 1 : -1) + length) % length) + 1));
+  }
+});
+function theme(night) {
+  document.documentElement.classList.toggle('night', night);
+  id('theme').title = night ? '切换昼景' : '切换夜景';
+  id('theme').setAttribute('aria-label', id('theme').title);
+  id('theme').setAttribute('aria-pressed', String(night));
+  $('#theme span').textContent = night ? '夜' : '昼';
+  $('meta[name=theme-color]').content = night ? '#0a132c' : '#f4f6f7';
+  try {
+    localStorage.setItem('viator-ink', night ? 'night' : 'day');
+  } catch {}
+}
+try {
+  theme(localStorage.getItem('viator-ink') === 'night');
+} catch {}
+id('theme').onclick = () => {
+  const swap = () => theme(!document.documentElement.classList.contains('night'));
+  if (!document.startViewTransition || reduce.matches) {
+    swap();
+    return;
+  }
+  document.startViewTransition(swap);
+};
+const fs = id('full');
+if (!document.fullscreenEnabled) fs.hidden = true;
+fs.onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    toast('当前浏览器不支持全屏');
+  }
+};
+document.addEventListener('fullscreenchange', () => {
+  const on = document.fullscreenElement;
+  fs.title = on ? '退出全屏' : '全屏';
+  fs.setAttribute('aria-label', fs.title);
+  fs.innerHTML = icon(on ? 'shrink' : 'expand');
+});
+const songs = [
+  ['dawn', '拂晓', 'First Light'],
+  ['twilight', '暮祷', 'Twilight'],
+];
+const sound = id('soundtrack'),
+  audio = id('audio');
+sound.volume = 0.36;
+let song = 0;
+function switchSong(step, play = true) {
+  song = (song + step + songs.length) % songs.length;
+  const [name, zh, en] = songs[song];
+  sound.pause();
+  sound.src = window.songFiles?.[name] || 'assets/' + name + '.mp3';
+  $('.track').innerHTML = zh + ' <em>' + en + '</em>';
+  $('.track-heading').textContent = pad(song + 1) + '　' + zh + ' / ' + en;
+  id('seek').value = 0;
+  if (play) runSong();
+}
+function updateAudio() {
+  const on = !sound.paused;
+  audio.setAttribute('aria-pressed', String(on));
+  audio.title = on ? '暂停配乐' : '播放配乐';
+  audio.setAttribute('aria-label', audio.title);
+  $('.audio-ring').innerHTML = id('play-song').innerHTML = icon(on ? 'pause' : 'play');
+}
+async function runSong() {
+  if (!sound.paused) {
+    sound.pause();
+    updateAudio();
+    return;
+  }
+  try {
+    await sound.play();
+  } catch (e) {
+    if (e.name !== 'AbortError') toast('无法播放当前曲目');
+    updateAudio();
+  }
+}
+function togglePlayer(open) {
+  player.hidden = !open;
+  id('player-toggle').setAttribute('aria-expanded', String(open));
+  id('player-toggle').setAttribute('aria-label', open ? '收起播放器' : '打开音乐播放器');
+}
+switchSong(0, false);
+for (let i = 0; i < 27; i++) {
+  const bar = document.createElement('i');
+  bar.style.height = 3 + 17 * (Math.sin(i * 0.32) ** 2 * 0.4 + Math.cos(i * 1.64) ** 2 * 0.6) + 'px';
+  bar.style.animationDelay = -i * 0.162 + 's';
+  $('.wave').append(bar);
+}
+audio.onclick = id('play-song').onclick = runSong;
+sound.onplay = sound.onpause = updateAudio;
+id('volume').oninput = (e) => (sound.volume = Number(e.target.value));
+id('prev-song').onclick = () => switchSong(-1);
+id('next-song').onclick = () => switchSong(1);
+id('player-toggle').onclick = () => togglePlayer(player.hidden);
+id('dismiss').onclick = () => {
+  togglePlayer(false);
+  id('player-toggle').focus();
+};
+document.addEventListener('pointerdown', (e) => {
+  if (!player.hidden && !e.target.closest('#music')) togglePlayer(false);
+});
+id('seek').oninput = (e) => {
+  if (Number.isFinite(sound.duration)) sound.currentTime = (Number(e.target.value) * sound.duration) / 100;
+};
+sound.ontimeupdate = () => {
+  const t = Math.floor(sound.currentTime);
+  id('time').textContent = Math.floor(t / 60) + ':' + pad(t % 60);
+  if (Number.isFinite(sound.duration)) id('seek').value = (100 * sound.currentTime) / sound.duration;
+};
+if (!reduce.matches) {
+  const motes = id('motes');
+  for (let i = 0; i < 22; i++) {
+    const flake = document.createElement('b');
+    flake.style.cssText =
+      'left:' +
+      ((i * 34.71) % 100) +
+      '%;top:' +
+      ((i * 43.53) % 100) +
+      '%;animation-delay:-' +
+      i * 3.18 +
+      's;animation-duration:' +
+      (8 + (i % 7)) +
+      's';
+    motes.append(flake);
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const ping = document.createElement('span');
+    ping.className = 'ping';
+    ping.style.left = e.clientX + 'px';
+    ping.style.top = e.clientY + 'px';
+    ping.innerHTML = icon('cross');
+    motes.append(ping);
+    setTimeout(() => ping.remove(), 740);
+  });
+  document.addEventListener(
+    'pointermove',
+    (e) => {
+      if (e.pointerType !== 'mouse' || shown !== 'home' || !op.hidden) return;
+      document.body.style.setProperty('--vx', (e.clientX / innerWidth - 0.5) * 19 + 'px');
+      document.body.style.setProperty('--vy', (e.clientY / innerHeight - 0.5) * 13 + 'px');
+    },
+    { passive: true },
+  );
+}
+// Registered layers share a single sliding ruler.
+const compare = id('exposure'),
+  split = id('split');
+function scan() {
+  compare.style.setProperty('--ratio', split.value + '%');
+  id('ratio').textContent = split.value + '%';
+}
+function expose(inc) {
+  choose(pointerIndex + inc);
+  const [key, en, zh, name] = chapters[pointerIndex];
+  $$('.exp-plate img').forEach((img) => (img.src = plateURL('scene-' + key)));
+  $('.exp-tools span').textContent = 'Fig. ' + pad(pointerIndex + 1) + '　' + name;
+}
+id('reveal').onclick = () => {
+  togglePlayer(false);
+  split.value = 50;
+  scan();
+  expose(0);
+  compare.showModal();
+  split.focus({ preventScroll: true });
+};
+id('exp-close').onclick = () => compare.close();
+id('exp-prev').onclick = () => expose(-1);
+id('exp-next').onclick = () => expose(1);
+split.oninput = scan;

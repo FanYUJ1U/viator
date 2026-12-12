@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6f7">
+<meta name="description" content="浮世行记，个人视觉作品与随笔。">
+<title>浮世行记 · VIATOR</title>
+<link rel="icon" href="assets/mark.svg">
+<link rel="preload" href="assets/scene-works.webp" as="image">
+<link rel="preload" href="assets/song-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="gallery.css">
+<link rel="stylesheet" href="chapters.css">
+<link rel="stylesheet" href="motion.css">
+<script src="content.js" defer></script>
+<script src="figure.js" defer></script>
+<script src="gallery.js" defer></script>
+<script src="chapters.js" defer></script>
+<script src="main.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <symbol id="cross" viewBox="0 0 32 32"><path d="M16 0Q17 15 32 16Q17 17 16 32Q15 17 0 16Q15 15 16 0Z" fill="currentColor"/><path d="M8 8L24 24M8 24L24 8" stroke="currentColor"/></symbol>
+  <symbol id="arrow" viewBox="0 0 48 22"><path d="M1 11H46M35 1L46 11 35 21" stroke="currentColor" stroke-width="1.4" fill="none"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 3L21 12 6 21Z" fill="currentColor"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M5 3H10V21H5ZM14 3H19V21H14Z" fill="currentColor"/></symbol>
+  <symbol id="skip" viewBox="0 0 24 24"><path d="M4 5L16 12 4 19ZM17 5H19V19H17Z" fill="currentColor"/></symbol>
+  <symbol id="replay-icon" viewBox="0 0 24 24"><path d="M4.6 8a8.7 8.7 0 1 1 -.3 8M4 2V9H11" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="currentColor" d="M10 8L16 12 10 16Z"/></symbol>
+  <symbol id="eclipse" viewBox="0 0 24 24"><g stroke="currentColor" fill="none" stroke-width="1.4"><circle cx="12" cy="12" r="8.4"/><path d="M12 3.6A8.4 8.4 0 1 1 12 20.4Z" fill="currentColor"/></g></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 3V9H3M21 9H15V3M15 21V15H21M3 15H9V21" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><path d="M8 8H20V21H8ZM5 16H3V3H15V5" stroke="currentColor" stroke-width="1.7" fill="none"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M3 3L21 21M21 3L3 21" stroke="currentColor" stroke-width="1.4"/></symbol>
+</defs></svg>
+<div class="world" aria-hidden="true"><div class="arcade"></div><div class="grid"></div><div class="light"></div><div class="equator"></div></div>
+<div class="paper" aria-hidden="true"></div>
+<div id="app" data-screen="home">
+<header>
+ <a href="#home" class="brand" aria-label="返回主菜单"><img src="assets/mark.svg" alt=""><span><b data-brand>VIATOR</b><small>PERSONAL ARCHIVE</small></span></a>
+ <a href="#home" class="back"><svg><use href="#arrow"/></svg><span>返回主菜单</span></a>
+ <nav id="inner-nav" aria-label="切换章节"></nav>
+ <div class="tools">
+  <button id="replay" aria-label="重播开场动画" title="重播开场动画"><svg><use href="#replay-icon"/></svg><span>重播</span></button>
+  <button id="theme" aria-label="切换夜景" title="切换夜景" aria-pressed="false"><svg><use href="#eclipse"/></svg><span>昼</span></button>
+  <button id="full" aria-label="全屏" title="全屏"><svg><use href="#expand"/></svg></button>
+ </div>
+</header>
+<main id="main">
+<section id="home" aria-label="主菜单">
+ <div class="scene">
+  <div class="diagram" aria-hidden="true"></div>
+  <div class="sheet" aria-hidden="true"></div>
+  <div class="reticle" aria-hidden="true"></div>
+  <button class="art-action" aria-label="进入作品"></button>
+ </div>
+ <button id="reveal" aria-haspopup="dialog" aria-label="显影，拖动查看蓝图"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.35"><circle cx="12.5" cy="16" r="9.25"/><circle cx="19.5" cy="16" r="9.25"/><path d="M16 7.4Q4 16 16 24.6Q28 16 16 7.4Z" fill="currentColor" stroke="none"/></svg>显影</button>
+ <div class="signature">
+  <div class="sig-head"><span>I.</span><i></i><span>PROLOGUE</span><svg><use href="#cross"/></svg></div>
+  <h1 data-title>浮世行记</h1><p data-subtitle>A Wanderer’s Journal</p>
+ </div>
+ <nav id="menu" aria-label="主菜单"></nav>
+</section>
+<section id="works" hidden class="gallery-screen" aria-label="作品"></section>
+<section id="journal" hidden aria-label="随笔"></section>
+<section id="profile" hidden aria-label="个人档案"></section>
+<section id="contact" hidden aria-label="联系"></section>
+</main>
+<footer>
+ <div id="music">
+  <button id="audio" aria-label="播放配乐" title="播放配乐" aria-pressed="false"><span class="audio-ring"><svg><use href="#play"/></svg></span></button>
+  <button id="player-toggle" aria-label="打开音乐播放器" aria-expanded="false" aria-controls="player">
+   <span class="track">拂晓 <em>First Light</em></span><span class="wave" aria-hidden="true"></span>
+  </button>
+  <div id="player" hidden>
+    <div><small>ORIGINAL SOUNDTRACK</small><button id="dismiss" aria-label="收起播放器"><svg><use href="#close"/></svg></button></div>
+    <div class="track-heading"></div>
+    <div><input type="range" aria-label="播放进度" id="seek" min="0" max="100" value="0" step=".1"><output id="time">0:00</output></div>
+    <div><button id="prev-song" aria-label="上一曲"><svg><use href="#skip"/></svg></button><button id="play-song" aria-label="播放或暂停"><svg><use href="#play"/></svg></button><button id="next-song" aria-label="下一曲"><svg><use href="#skip"/></svg></button><label>音量 <input id="volume" aria-label="音量" type="range" min="0" max="1" step=".01" value=".36"></label></div>
+  </div>
+ </div>
+ <div class="folio-no"><span class="current">01</span><div class="ruler"><i></i></div><span>04</span></div>
+ <div class="hints"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>ENTER</kbd> 进入</span></div>
+</footer>
+</div>
+<dialog id="exposure" aria-labelledby="expose-title">
+ <svg class="symbols" aria-hidden="true">
+  <defs>
+   <filter id="engrave" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feColorMatrix type="saturate" values="0" result="neutral"/>
+    <feGaussianBlur stdDeviation=".65" result="soft"/>
+    <feConvolveMatrix order="3" kernelMatrix="-1 -2 -1 -2 12 -2 -1 -2 -1" divisor="2.6" preserveAlpha="true" result="lines"/>
+    <feComponentTransfer in="neutral" result="neg"><feFuncR type="linear" slope="-.32" intercept=".32"/><feFuncG type="linear" slope="-.32" intercept=".32"/><feFuncB type="linear" slope="-.32" intercept=".32"/></feComponentTransfer>
+    <feBlend in="lines" in2="neg" mode="screen"/>
+   </filter>
+  </defs>
+ </svg>
+ <div class="exp-plate day-plate"><img alt=""><span>原版　/　PRINT</span></div>
+ <div class="exp-plate blue-plate"><img alt=""><span>蓝图　/　PLAN</span></div>
+ <div class="exp-head"><h2 id="expose-title">显影</h2><button id="exp-close" aria-label="关闭显影"><svg><use href="#close"/></svg></button></div>
+ <div class="exp-line"><b>‹　›</b><output id="ratio">50</output></div>
+ <input type="range" id="split" min="0" max="100" value="50" aria-label="显影分界线">
+ <div class="exp-tools">
+  <button id="exp-prev" aria-label="上一张"><svg><use href="#arrow"/></svg></button>
+  <span aria-live="polite"></span>
+  <button id="exp-next" aria-label="下一张"><svg><use href="#arrow"/></svg></button>
+ </div>
+ <p class="exp-tip">拖动分界线显影</p>
+</dialog>
+<div id="overture" role="region" aria-label="开场动画" hidden>
+ <div class="passage"></div><div class="orbis"></div>
+ <div class="act-ink"></div>
+ <div class="act-label"><span>V I A T O R</span><i></i><span>MMXXVI</span></div>
+ <div class="intro-type"><div data-title>浮世行记</div><p data-subtitle>A Wanderer’s Journal</p></div>
+ <button id="skip-intro"><span>跳过开场</span><kbd>ESC</kbd><svg><use href="#arrow"/></svg></button>
+ <div class="meter"></div>
+</div>
+<div id="shutter" aria-hidden="true"><i></i><i></i><i></i><div><small></small><span></span></div></div>
+<div id="motes" aria-hidden="true"></div>
+<div class="toast" role="status"></div>
+<audio id="soundtrack" loop preload="none"></audio>
+</body>
+</html>
