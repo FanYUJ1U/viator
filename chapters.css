@@ -176,10 +176,10 @@
   color: var(--blue);
 }
 .single {
-  grid-template-columns: 47% 46%;
+  grid-template-columns: 46% 48%;
   min-height: 100%;
   height: auto;
-  padding: 28px 0;
+  padding: 14px 0;
 }
 .chapter-art {
   position: relative;
@@ -230,7 +230,84 @@
   color: var(--blue);
 }
 .chapter-text h1 {
-  margin: 12px 0 16px;
+  font-size: clamp(44px, min(4.8vw, 8.8svh), 92px);
+  margin: 4px 0 4px;
+}
+.profile-sub {
+  font: italic clamp(14px, 1.25vw, 22px)/1.1 var(--latin);
+  letter-spacing: 0.14em;
+  color: var(--blue);
+  margin-bottom: 10px;
+}
+.profile-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.profile-meta-item small {
+  display: block;
+  font: 700 11px var(--zh);
+  letter-spacing: 0.16em;
+  color: var(--blue);
+  margin-bottom: 3px;
+}
+.profile-meta-item strong {
+  display: block;
+  font-size: clamp(12.5px, 0.9vw, 15.5px);
+  line-height: 1.45;
+  font-weight: 700;
+}
+.practice-tools {
+  display: inline-block;
+  font: 700 11.5px var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--blue);
+  margin-bottom: 2px;
+}
+.intent-box {
+  margin-top: 10px;
+  padding: 8px 14px;
+  border-left: 2px solid var(--blue);
+  background: rgba(18, 62, 191, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: clamp(12.5px, 0.88vw, 15px);
+  line-height: 1.5;
+}
+.intent-box em {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--blue);
+  margin-right: 10px;
+}
+.contact-phone {
+  font: 700 clamp(16px, 1.35vw, 26px) var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--gray);
+  margin: -1.6svh 0 3svh;
+}
+.contact-ext {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.09em;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.contact-ext:hover {
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.contact-note {
+  margin-top: 2.6svh;
+  font-size: clamp(13px, 0.96vw, 17px);
+  line-height: 1.75;
+  color: var(--gray);
 }
 .chapter-text > em {
   font: italic clamp(31px, 3.6vw, 78px)/1 var(--latin);
@@ -238,21 +315,22 @@
 }
 .bio p,
 .practice-text {
-  font-size: clamp(15px, 1.13vw, 26px);
-  line-height: 1.95;
-  margin-top: 0.86em;
+  font-size: clamp(13.5px, 0.98vw, 18px);
+  line-height: 1.68;
+  margin-top: 0.55em;
 }
 .practice {
   display: flex;
-  gap: 2.5vw;
+  gap: 1.8vw;
   border-bottom: 1px solid var(--rule);
-  margin-top: 1.35em;
+  margin-top: 0.9em;
 }
 .practice button {
-  padding: 9px 0;
+  padding: 7px 0;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  font-size: clamp(15px, 1.11vw, 23px);
+  letter-spacing: 0.1em;
+  font-size: clamp(13.5px, 0.96vw, 18px);
+  white-space: nowrap;
 }
 .practice button:hover,
 .practice button[aria-pressed='true'] {
@@ -260,7 +338,7 @@
   color: var(--blue);
 }
 .practice-text {
-  min-height: 4em;
+  min-height: 3.4em;
   color: var(--gray);
 }
 .practice-text span {
@@ -273,11 +351,11 @@
   align-items: center;
   gap: 2.8vw;
   font-weight: 700;
-  margin-top: 26px;
+  margin-top: 14px;
   background: var(--ink);
   color: var(--paper);
-  padding: 12px 25px;
-  font-size: clamp(14px, 1.07vw, 22px);
+  padding: 10px 22px;
+  font-size: clamp(13.5px, 0.98vw, 18px);
   transition: background 0.3s;
 }
 .go-contact svg {
@@ -405,6 +483,14 @@
   .chapter-text h1 {
     font-size: 40px;
     margin: 8px 0;
+  }
+  .profile-meta {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .mail-links {
+    flex-wrap: wrap;
+    gap: 16px 24px;
   }
   .bio p,
   .practice-text {

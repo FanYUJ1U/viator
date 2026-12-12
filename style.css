@@ -419,8 +419,8 @@ main > section:not(#home) {
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 0.35s,
-    visibility 0.35s;
+    opacity 0.4s ease,
+    visibility 0.4s ease;
   overflow: hidden;
 }
 .print.live {
@@ -581,12 +581,15 @@ main > section:not(#home) {
   left: -3.5vw;
   top: calc(50% - 0.8vw);
   opacity: 0;
-  transform: rotate(45deg) scale(0.25);
-  transition: 0.44s;
+  transform: scale(0.4);
+  transition:
+    opacity 0.32s ease,
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.25s ease;
 }
 .choice.selected .pin {
   opacity: 1;
-  transform: none;
+  transform: scale(1);
 }
 .choice .pin:before {
   content: '';
@@ -596,10 +599,25 @@ main > section:not(#home) {
   height: 1px;
   width: clamp(38px, 4vw, 100px);
   background: currentColor;
+  transform-origin: right center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease;
+}
+.choice.selected:not(:hover) .pin:before {
+  transform: scaleX(1);
+  opacity: 0.85;
 }
 .choice .pin svg {
   width: 100%;
   height: 100%;
+  transform: rotate(45deg);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.choice.selected .pin svg {
+  transform: rotate(0deg);
 }
 @media (hover: hover) and (min-width: 801px) {
   .choice:hover {
@@ -612,9 +630,13 @@ main > section:not(#home) {
   }
   .choice:hover .pin {
     color: var(--blue);
-    transform: translateX(-1vw) rotate(90deg);
+    transform: translateX(-1vw) scale(1);
+  }
+  .choice:hover .pin svg {
+    transform: rotate(90deg);
   }
   .choice:hover .pin:before {
+    transform: scaleX(0);
     opacity: 0;
   }
 }

@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" translate="no" class="notranslate">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="google" content="notranslate">
 <meta name="theme-color" content="#f4f6f7">
-<meta name="description" content="浮世行记，个人视觉作品与随笔。">
-<title>浮世行记 · VIATOR</title>
+<meta name="description" content="浮世行记 · VIATOR — 李昊哲 (FANYUJIU) 视觉设计、AIGC 工作流与交互档案。">
+<title>浮世行记 · VIATOR — 李昊哲 FANYUJIU</title>
 <link rel="icon" href="assets/mark.svg">
 <link rel="preload" href="assets/scene-works.webp" as="image">
 <link rel="preload" href="assets/song-bold.woff2" as="font" type="font/woff2" crossorigin>
@@ -81,18 +82,20 @@
   </div>
  </div>
  <div class="folio-no"><span class="current">01</span><div class="ruler"><i></i></div><span>04</span></div>
- <div class="hints"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>ENTER</kbd> 进入</span></div>
 </footer>
 </div>
 <dialog id="exposure" aria-labelledby="expose-title">
  <svg class="symbols" aria-hidden="true">
   <defs>
    <filter id="engrave" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
-    <feColorMatrix type="saturate" values="0" result="neutral"/>
-    <feGaussianBlur stdDeviation=".65" result="soft"/>
-    <feConvolveMatrix order="3" kernelMatrix="-1 -2 -1 -2 12 -2 -1 -2 -1" divisor="2.6" preserveAlpha="true" result="lines"/>
-    <feComponentTransfer in="neutral" result="neg"><feFuncR type="linear" slope="-.32" intercept=".32"/><feFuncG type="linear" slope="-.32" intercept=".32"/><feFuncB type="linear" slope="-.32" intercept=".32"/></feComponentTransfer>
-    <feBlend in="lines" in2="neg" mode="screen"/>
+    <feColorMatrix type="saturate" values="0" result="gray"/>
+    <feComponentTransfer in="gray" result="inv">
+     <feFuncR type="linear" slope="-1.35" intercept="1.22"/>
+     <feFuncG type="linear" slope="-1.35" intercept="1.22"/>
+     <feFuncB type="linear" slope="-1.35" intercept="1.22"/>
+    </feComponentTransfer>
+    <feConvolveMatrix in="inv" order="3" kernelMatrix="0 -1 0 -1 5 -1 0 -1 0" preserveAlpha="true" result="sharp"/>
+    <feColorMatrix in="sharp" type="matrix" values="0.62 0 0 0 0.08  0 0.88 0 0 0.16  0 0 1.0 0 0.26  0 0 0 1 0"/>
    </filter>
   </defs>
  </svg>

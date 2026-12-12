@@ -1,7 +1,7 @@
 const archiveData = window.archive;
 const chapters = [
   ['works', 'Works', '作品', 'The Wing', 'I'],
-  ['journal', 'Journal', '随笔', 'The Gate', 'II'],
+  ['journal', 'Notes', '札记', 'The Gate', 'II'],
   ['profile', 'Profile', '关于', 'The Sphere', 'III'],
   ['contact', 'Contact', '联系', 'The Letter', 'IV'],
 ];

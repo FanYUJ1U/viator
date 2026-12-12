@@ -11,6 +11,8 @@ let pointerIndex = 0,
   pending = false,
   latest = '',
   doneIntro,
+  arriveTimer,
+  hasArrived = false,
   toastClock;
 const texts = (s, val) => $$(s).forEach((el) => (el.textContent = val));
 texts('[data-brand],.act-label span:first-child', archiveData.brand);
@@ -94,13 +96,6 @@ function mount(target, initial = false) {
     else el.removeAttribute('aria-current');
   });
   document.title = (n === -1 ? '' : chapters[n][2] + ' · ') + archiveData.title + ' · ' + archiveData.brand;
-  const hints = $('.hints');
-  hints.innerHTML =
-    n < 0
-      ? '<span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>ENTER</kbd> 进入</span>'
-      : '<span><kbd>ESC</kbd> 主菜单</span>';
-  if (n < 0) hints.dataset.touch = '左右滑动画面切换';
-  else hints.dataset.touch = chapters[n][1] + ' · ' + chapters[n][2];
   if (changed) {
     if (!initial) {
       page.tabIndex = -1;
@@ -145,20 +140,32 @@ window.go = (path) => {
   else route();
 };
 window.addEventListener('hashchange', route);
+function triggerArrive() {
+  if (hasArrived) return;
+  hasArrived = true;
+  app.classList.remove('pre-intro');
+  app.classList.add('arriving');
+  setTimeout(() => app.classList.remove('arriving'), 850);
+}
 function stopIntro() {
   if (op.hidden) return;
   clearTimeout(doneIntro);
+  clearTimeout(arriveTimer);
   op.hidden = true;
   app.inert = false;
-  app.classList.add('arriving');
-  setTimeout(() => app.classList.remove('arriving'), 830);
+  triggerArrive();
 }
 function startIntro() {
   togglePlayer(false);
   clearTimeout(doneIntro);
+  clearTimeout(arriveTimer);
+  hasArrived = false;
+  app.classList.remove('arriving');
+  app.classList.add('pre-intro');
   op.hidden = false;
   app.inert = true;
   id('skip-intro').focus({ preventScroll: true });
+  arriveTimer = setTimeout(triggerArrive, reduce.matches ? 500 : 2450);
   doneIntro = setTimeout(stopIntro, reduce.matches ? 1200 : 3010);
 }
 op.onclick = stopIntro;
