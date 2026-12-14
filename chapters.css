@@ -492,6 +492,14 @@
     flex-wrap: wrap;
     gap: 16px 24px;
   }
+  .practice {
+    flex-wrap: wrap;
+    gap: 8px 18px;
+  }
+  .practice button {
+    font-size: 13px;
+    padding: 6px 0;
+  }
   .bio p,
   .practice-text {
     font-size: 14px;

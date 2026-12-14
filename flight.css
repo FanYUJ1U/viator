@@ -1,0 +1,376 @@
+.has-quill,
+.has-quill * {
+  cursor: none !important;
+}
+#quill {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  z-index: 2147483646;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  will-change: transform;
+}
+#quill.on {
+  opacity: 1;
+}
+#quill svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#quill .q-star {
+  fill: var(--blue);
+  stroke: var(--paper);
+  stroke-width: 1.6;
+  paint-order: stroke;
+  transition:
+    fill 0.25s,
+    stroke 0.25s,
+    stroke-width 0.25s;
+}
+#quill .q-dot {
+  fill: var(--paper);
+  transition: fill 0.25s;
+}
+#quill.hot svg {
+  transform: rotate(45deg) scale(1.5);
+}
+#quill.hot .q-star {
+  fill: transparent;
+  stroke: var(--blue);
+  stroke-width: 1.1;
+}
+#quill.hot .q-dot {
+  fill: var(--blue);
+}
+#quill.inv .q-star {
+  stroke: var(--paper);
+}
+#quill.inv .q-dot {
+  fill: var(--paper);
+}
+#quill.hot.inv .q-star {
+  stroke: var(--paper);
+}
+#quill.hot.inv .q-dot {
+  fill: var(--paper);
+}
+#quill.press svg {
+  transform: scale(0.78);
+}
+#quill.hot.press svg {
+  transform: rotate(45deg) scale(1.1);
+}
+
+/* Humanist paper veil + chapter imprint */
+#shutter {
+  position: fixed;
+  inset: 0;
+  z-index: 14;
+  display: none;
+  pointer-events: none;
+  overflow: hidden;
+}
+#shutter.sweeping {
+  display: block;
+}
+.veil {
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+  -webkit-mask-image: linear-gradient(100deg, transparent 25%, #000 31.25%, #000 68.75%, transparent 75%);
+  mask-image: linear-gradient(100deg, transparent 25%, #000 31.25%, #000 68.75%, transparent 75%);
+  -webkit-mask-size: 400% 100%;
+  mask-size: 400% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: veil-ltr 1.3s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+#shutter.rtl .veil {
+  animation-name: veil-rtl;
+}
+@keyframes veil-ltr {
+  0% {
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+  }
+  40%,
+  52% {
+    -webkit-mask-position: 50% 0;
+    mask-position: 50% 0;
+  }
+  100% {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
+}
+@keyframes veil-rtl {
+  0% {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
+  40%,
+  52% {
+    -webkit-mask-position: 50% 0;
+    mask-position: 50% 0;
+  }
+  100% {
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+  }
+}
+.veil::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url(assets/arcade.svg) center / cover;
+  opacity: 0.16;
+}
+.night .veil::before {
+  filter: brightness(2.7);
+  opacity: 0.22;
+}
+.veil::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url(assets/paper.svg);
+  background-size: 185px;
+  opacity: 0.3;
+  mix-blend-mode: multiply;
+}
+.night .veil::after {
+  opacity: 0.08;
+  mix-blend-mode: screen;
+}
+.imprint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  animation: imprint 1.3s ease both;
+}
+.imprint small {
+  font: 700 clamp(12px, 0.9vw, 16px) var(--zh);
+  letter-spacing: 0.42em;
+  color: var(--blue);
+}
+.imprint span {
+  display: block;
+  font: italic clamp(64px, 9vw, 168px) / 1.05 var(--latin);
+  color: var(--ink);
+  animation: imprint-track 1.3s ease both;
+}
+.imprint i.rule {
+  display: block;
+  height: 1px;
+  width: clamp(120px, 18vw, 340px);
+  margin: 18px auto 0;
+  background: var(--blue);
+  animation: rule-draw 1.3s ease both;
+}
+@keyframes imprint {
+  0%,
+  22% {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(6px);
+  }
+  42%,
+  62% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  86%,
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+    filter: blur(4px);
+  }
+}
+@keyframes imprint-track {
+  0%,
+  22% {
+    letter-spacing: 0.12em;
+  }
+  42%,
+  62% {
+    letter-spacing: -0.03em;
+  }
+}
+@keyframes rule-draw {
+  0%,
+  24% {
+    transform: scaleX(0);
+  }
+  45%,
+  60% {
+    transform: scaleX(1);
+  }
+  90%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+/* Dove flock & drifting feathers */
+#flock {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  overflow: hidden;
+}
+.dove {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--w);
+  height: auto;
+  overflow: visible;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: fly var(--dur) cubic-bezier(0.45, 0.05, 0.35, 1) var(--delay) both;
+}
+@keyframes fly {
+  0% {
+    transform: translate(var(--x0), var(--y0)) rotate(var(--r)) scale(0.8);
+    opacity: 0;
+  }
+  8%,
+  90% {
+    opacity: var(--o);
+  }
+  50% {
+    transform: translate(var(--xm), var(--ym)) rotate(var(--r)) scale(1);
+  }
+  100% {
+    transform: translate(var(--x1), var(--y1)) rotate(var(--r2)) scale(1.18);
+    opacity: 0;
+  }
+}
+.dove .wing {
+  transform-box: view-box;
+  transform-origin: 60px 44px;
+  animation: flap var(--flap) ease-in-out infinite alternate;
+}
+@keyframes flap {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(-0.5);
+  }
+}
+.dove path {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.1;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.dove.cobalt path {
+  fill: var(--blue);
+  stroke: none;
+}
+.dove.near {
+  filter: drop-shadow(0 8px 12px #0a183a22);
+}
+.night .dove path {
+  fill: #eef3ff;
+  stroke: #8dc3ff55;
+}
+.night .dove.cobalt path {
+  fill: #8dc3ff;
+  stroke: none;
+}
+.feather {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  animation: drift var(--fd) ease-in-out var(--fdelay) both;
+}
+.feather path {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+}
+.night .feather path {
+  fill: #eef3ff;
+  stroke: #8dc3ff66;
+}
+@keyframes drift {
+  0% {
+    transform: translate(var(--fx), var(--fy)) rotate(var(--fr));
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate(calc(var(--fx) + 2vw), calc(var(--fy) + 14vh)) rotate(calc(var(--fr) + 35deg));
+  }
+  100% {
+    transform: translate(calc(var(--fx) - 1vw), calc(var(--fy) + 30vh)) rotate(calc(var(--fr) - 20deg));
+    opacity: 0;
+  }
+}
+
+/* Page motion */
+.exiting main {
+  animation: recede 0.56s cubic-bezier(0.55, 0, 0.75, 0.2) both;
+}
+@keyframes recede {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--flow, 1) * 1.4vw)) scale(0.992);
+  }
+}
+.entering main {
+  animation: settle 0.74s cubic-bezier(0.16, 0.72, 0.2, 1) both;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--flow, 1) * -1.8vw)) scale(1.008);
+  }
+}
+
+/* Auto ink dissolve */
+html.auto-ink::view-transition-old(root) {
+  animation: ink-out 1.8s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+html.auto-ink::view-transition-new(root) {
+  animation: ink-in 1.8s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes ink-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+@keyframes ink-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #flock {
+    display: none;
+  }
+}

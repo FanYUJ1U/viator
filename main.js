@@ -118,9 +118,15 @@ function route() {
   }
   pending = true;
   if (n >= 0) choose(n);
-  shutter.querySelector('small').textContent = n < 0 ? '00 / 序章' : pad(n + 1) + ' / ' + chapters[n][2];
-  shutter.querySelector('span').textContent = n < 0 ? 'Prologue' : chapters[n][1];
+  const toHome = n < 0;
+  shutter.querySelector('.imprint small').textContent = toHome ? '00 / 序章' : pad(n + 1) + ' / ' + chapters[n][2];
+  shutter.querySelector('.imprint span').textContent = toHome ? 'Prologue' : chapters[n][1];
+  shutter.classList.toggle('rtl', toHome);
+  shutter.classList.remove('sweeping');
+  void shutter.offsetWidth;
   shutter.classList.add('sweeping');
+  app.style.setProperty('--flow', toHome ? -1 : 1);
+  window.releaseFlock?.(id('flock'), toHome ? -1 : 1);
   app.classList.add('exiting');
   setTimeout(() => {
     app.classList.remove('exiting');
@@ -132,8 +138,8 @@ function route() {
       app.classList.remove('entering');
       const now = routeInfo(latest);
       if (now.key !== shown || now.index !== currentArticle) route();
-    }, 510);
-  }, 405);
+    }, 740);
+  }, 560);
 }
 window.go = (path) => {
   if (location.hash !== urlFor(path)) location.hash = path;
@@ -238,28 +244,40 @@ window.addEventListener('keydown', (e) => {
     go('journal/' + (((currentArticle + (e.key === 'ArrowRight' ? 1 : -1) + length) % length) + 1));
   }
 });
-function theme(night) {
+function theme(night, persist = true) {
   document.documentElement.classList.toggle('night', night);
   id('theme').title = night ? '切换昼景' : '切换夜景';
   id('theme').setAttribute('aria-label', id('theme').title);
   id('theme').setAttribute('aria-pressed', String(night));
   $('#theme span').textContent = night ? '夜' : '昼';
   $('meta[name=theme-color]').content = night ? '#0a132c' : '#f4f6f7';
-  try {
-    localStorage.setItem('viator-ink', night ? 'night' : 'day');
-  } catch {}
+  if (persist) {
+    try {
+      localStorage.setItem('viator-ink', night ? 'night' : 'day');
+    } catch {}
+  }
 }
 try {
   theme(localStorage.getItem('viator-ink') === 'night');
 } catch {}
-id('theme').onclick = () => {
-  const swap = () => theme(!document.documentElement.classList.contains('night'));
+let autoVT = null;
+function swapInk(auto = false) {
+  const swap = () => theme(!document.documentElement.classList.contains('night'), !auto);
   if (!document.startViewTransition || reduce.matches) {
     swap();
     return;
   }
-  document.startViewTransition(swap);
-};
+  if (auto) document.documentElement.classList.add('auto-ink');
+  const vt = document.startViewTransition(swap);
+  if (auto) {
+    autoVT = vt;
+    vt.finished.finally(() => {
+      document.documentElement.classList.remove('auto-ink');
+      if (autoVT === vt) autoVT = null;
+    });
+  }
+}
+id('theme').onclick = () => swapInk(false);
 const fs = id('full');
 if (!document.fullscreenEnabled) fs.hidden = true;
 fs.onclick = async () => {
@@ -408,3 +426,36 @@ id('exp-close').onclick = () => compare.close();
 id('exp-prev').onclick = () => expose(-1);
 id('exp-next').onclick = () => expose(1);
 split.oninput = scan;
+
+const IDLE_FIRST = 5000,
+  IDLE_NEXT = 8000;
+let idleClock,
+  lastXY = '';
+const canAutoInk = () =>
+  !reduce.matches &&
+  document.visibilityState === 'visible' &&
+  op.hidden &&
+  !pending &&
+  !id('exposure').open &&
+  player.hidden;
+function armIdle(delay = IDLE_FIRST) {
+  clearTimeout(idleClock);
+  idleClock = setTimeout(() => {
+    if (canAutoInk()) swapInk(true);
+    armIdle(IDLE_NEXT);
+  }, delay);
+}
+function wake(e) {
+  if (e.type === 'pointermove') {
+    const xy = e.clientX + ',' + e.clientY;
+    if (xy === lastXY) return;
+    lastXY = xy;
+  }
+  if (autoVT && (e.type === 'pointerdown' || e.type === 'keydown')) autoVT.skipTransition();
+  armIdle(IDLE_FIRST);
+}
+['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach((t) =>
+  addEventListener(t, wake, { passive: true, capture: true }),
+);
+document.addEventListener('visibilitychange', () => armIdle(IDLE_FIRST));
+armIdle(IDLE_FIRST);
