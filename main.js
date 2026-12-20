@@ -223,7 +223,7 @@ function triggerChorusNight() {
     pulse.classList.remove('burst');
     void pulse.offsetWidth;
     pulse.classList.add('burst');
-    setTimeout(() => pulse.classList.remove('burst'), 2500);
+    setTimeout(() => pulse.classList.remove('burst'), 2100);
   }
   if (!document.documentElement.classList.contains('night')) {
     swapInk('chorus', true);
@@ -338,11 +338,19 @@ function removeSilentUnlock() {
   if (!silentUnlockBound) return;
   silentUnlockBound = false;
   removeEventListener('pointerdown', silentUnlockHandler, true);
+  removeEventListener('click', silentUnlockHandler, true);
+  removeEventListener('touchstart', silentUnlockHandler, true);
   removeEventListener('keydown', silentUnlockHandler, true);
 }
-function silentUnlockHandler() {
-  removeSilentUnlock();
-  if (!sound.paused) return;
+function silentUnlockHandler(e) {
+  if (e && e.target && e.target.closest && e.target.closest('#audio, #play-song')) {
+    removeSilentUnlock();
+    return;
+  }
+  if (!sound.paused) {
+    removeSilentUnlock();
+    return;
+  }
   if (song === 0 && introEpoch) {
     const elapsed = (performance.now() - introEpoch) / 1000;
     if (elapsed > 0 && elapsed < CHORUS_NIGHT_AT - 1) {
@@ -357,13 +365,59 @@ function silentUnlockHandler() {
       else sound.addEventListener('loadedmetadata', applySeek, { once: true });
     }
   }
-  sound.play().catch(() => {});
+  let p;
+  try {
+    p = sound.play();
+  } catch {
+    return;
+  }
+  if (p && typeof p.then === 'function') {
+    p.then(() => {
+      removeSilentUnlock();
+      if (song === 0 && !chorusNightTriggered) watchChorusDrop();
+    }).catch(() => {});
+  } else if (!sound.paused) {
+    removeSilentUnlock();
+  }
 }
 function installSilentUnlock() {
   if (silentUnlockBound) return;
   silentUnlockBound = true;
   addEventListener('pointerdown', silentUnlockHandler, { capture: true });
+  addEventListener('click', silentUnlockHandler, { capture: true });
+  addEventListener('touchstart', silentUnlockHandler, { capture: true });
   addEventListener('keydown', silentUnlockHandler, { capture: true });
+}
+function tryAutoPlay(syncIntro = false) {
+  let playPromise;
+  try {
+    playPromise = sound.play();
+  } catch {
+    installSilentUnlock();
+    return;
+  }
+  if (playPromise && typeof playPromise.then === 'function') {
+    playPromise
+      .then(() => {
+        removeSilentUnlock();
+        if (syncIntro && !op.hidden) {
+          const elapsed = (performance.now() - introEpoch) / 1000;
+          if (elapsed < 0.8) {
+            introFallbackStart = 0;
+            syncIntroLoop();
+          }
+        }
+      })
+      .catch(() => {
+        installSilentUnlock();
+      });
+  } else if (!sound.paused) {
+    removeSilentUnlock();
+    if (syncIntro && !op.hidden) {
+      introFallbackStart = 0;
+      syncIntroLoop();
+    }
+  }
 }
 function stopIntro(skipped = false) {
   if (op.hidden) return;
@@ -434,44 +488,19 @@ function startIntro() {
   id('skip-intro').focus({ preventScroll: true });
   armIdle(IDLE_FIRST);
   if (reduce.matches) {
-    sound.play().catch(() => installSilentUnlock());
+    tryAutoPlay(false);
     arriveTimer = setTimeout(triggerArrive, 500);
     doneIntro = setTimeout(() => stopIntro(false), 1200);
     return;
   }
   beginIntroMotion(true);
-  let playPromise;
-  try {
-    playPromise = sound.play();
-  } catch (e) {
-    if (e && e.name === 'NotAllowedError') installSilentUnlock();
-    return;
-  }
-  if (playPromise && typeof playPromise.then === 'function') {
-    playPromise
-      .then(() => {
-        removeSilentUnlock();
-        if (op.hidden) return;
-        const elapsed = (performance.now() - introEpoch) / 1000;
-        if (elapsed < 0.8) {
-          introFallbackStart = 0;
-          syncIntroLoop();
-        }
-      })
-      .catch((e) => {
-        if (e && e.name === 'NotAllowedError') {
-          installSilentUnlock();
-        }
-      });
-  } else if (!sound.paused) {
-    introFallbackStart = 0;
-    syncIntroLoop();
-  }
+  tryAutoPlay(true);
 }
 op.onclick = () => stopIntro(true);
 id('replay').onclick = startIntro;
 route();
 if (shown === 'home' && !location.hash && !reduce.matches) startIntro();
+else tryAutoPlay(false);
 const action = $('.art-action');
 let drag = null,
   swiped = false,
@@ -556,6 +585,7 @@ document.addEventListener('fullscreenchange', () => {
 });
 audio.onclick = id('play-song').onclick = runSong;
 sound.onplay = () => {
+  removeSilentUnlock();
   updateAudio();
   if (song === 0 && !chorusNightTriggered) watchChorusDrop();
 };

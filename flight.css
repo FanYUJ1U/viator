@@ -375,7 +375,7 @@ html.chorus-ink::view-transition-old(root) {
   mix-blend-mode: normal;
 }
 html.chorus-ink::view-transition-new(root) {
-  animation: chorus-new 2.4s cubic-bezier(0.28, 0.08, 0.22, 1) both;
+  animation: chorus-new 2s cubic-bezier(0.28, 0.08, 0.22, 1) both;
   mix-blend-mode: normal;
 }
 @keyframes chorus-new {
@@ -427,10 +427,10 @@ html.chorus-ink::view-transition-new(root) {
   opacity: 1;
 }
 #eclipse-pulse.burst::before {
-  animation: pulse-flash 2.4s cubic-bezier(0.28, 0.08, 0.22, 1) both;
+  animation: pulse-flash 2s cubic-bezier(0.28, 0.08, 0.22, 1) both;
 }
 #eclipse-pulse.burst::after {
-  animation: pulse-ring 2.4s cubic-bezier(0.28, 0.08, 0.22, 1) both;
+  animation: pulse-ring 2s cubic-bezier(0.28, 0.08, 0.22, 1) both;
 }
 @keyframes pulse-flash {
   0% {
