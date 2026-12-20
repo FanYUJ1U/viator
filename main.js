@@ -5,6 +5,9 @@ const app = id('app'),
   shutter = id('shutter'),
   player = id('player');
 const hover = matchMedia('(hover:hover) and (pointer:fine)');
+const INTRO_ARRIVE_AT = 4.15,
+  INTRO_END_AT = 5.0,
+  CHORUS_NIGHT_AT = 34.0;
 let pointerIndex = 0,
   shown = '',
   currentArticle = 0,
@@ -12,6 +15,12 @@ let pointerIndex = 0,
   latest = '',
   doneIntro,
   arriveTimer,
+  introRAF = 0,
+  chorusRAF = 0,
+  introStarted = false,
+  introFallbackStart = 0,
+  awaitingGesture = false,
+  chorusNightTriggered = false,
   hasArrived = false,
   toastClock;
 const texts = (s, val) => $$(s).forEach((el) => (el.textContent = val));
@@ -69,6 +78,177 @@ for (const [i, [key, en, zh]] of chapters.entries()) {
   id('inner-nav').append(link);
 }
 choose(0);
+
+// Theme & View Transition helpers (initialized before intro & audio)
+function theme(night, persist = true) {
+  document.documentElement.classList.toggle('night', night);
+  id('theme').title = night ? '切换昼景' : '切换夜景';
+  id('theme').setAttribute('aria-label', id('theme').title);
+  id('theme').setAttribute('aria-pressed', String(night));
+  $('#theme span').textContent = night ? '夜' : '昼';
+  $('meta[name=theme-color]').content = night ? '#0a132c' : '#f4f6f7';
+  if (persist) {
+    try {
+      localStorage.setItem('viator-ink', night ? 'night' : 'day');
+    } catch {}
+  }
+}
+try {
+  theme(localStorage.getItem('viator-ink') === 'night');
+} catch {}
+let autoVT = null;
+function swapInk(mode = false, forceNight = null) {
+  const isAuto = mode === true;
+  const isChorus = mode === 'chorus';
+  const nextNight = forceNight === null ? !document.documentElement.classList.contains('night') : Boolean(forceNight);
+  const swap = () => theme(nextNight, mode === false);
+  if (!document.startViewTransition || reduce.matches) {
+    swap();
+    return;
+  }
+  if (isChorus && autoVT) {
+    try {
+      autoVT.skipTransition();
+    } catch {}
+    autoVT = null;
+  }
+  if (isAuto) document.documentElement.classList.add('auto-ink');
+  if (isChorus) document.documentElement.classList.add('chorus-ink');
+  const vt = document.startViewTransition(swap);
+  vt.ready.catch(() => {});
+  if (isAuto || isChorus) {
+    if (isAuto) autoVT = vt;
+    vt.finished
+      .catch(() => {})
+      .finally(() => {
+        if (isAuto) document.documentElement.classList.remove('auto-ink');
+        if (isChorus) document.documentElement.classList.remove('chorus-ink');
+        if (autoVT === vt) autoVT = null;
+      });
+  } else {
+    vt.finished.catch(() => {});
+  }
+}
+id('theme').onclick = () => swapInk(false);
+
+// Audio setup (initialized before intro so opening & soundtrack stay locked in sync)
+const songs = [
+  ['viator', '浮世行记', 'Viator'],
+  ['dawn', '拂晓', 'First Light'],
+  ['twilight', '暮祷', 'Twilight'],
+];
+const sound = id('soundtrack'),
+  audio = id('audio');
+sound.volume = 0.6;
+id('volume').value = '0.6';
+let song = 0;
+function switchSong(step, play = true) {
+  song = (song + step + songs.length) % songs.length;
+  const [name, zh, en] = songs[song];
+  sound.pause();
+  sound.src = window.songFiles?.[name] || 'assets/' + name + '.mp3';
+  $('.track').innerHTML = zh + ' <em>' + en + '</em>';
+  $('.track-heading').textContent = pad(song + 1) + '　' + zh + ' / ' + en;
+  id('seek').value = 0;
+  id('time').textContent = '0:00';
+  if (song === 0) {
+    chorusNightTriggered = false;
+  } else {
+    cancelAnimationFrame(chorusRAF);
+    chorusRAF = 0;
+  }
+  if (play) runSong();
+}
+function updateAudio() {
+  const on = !sound.paused;
+  audio.setAttribute('aria-pressed', String(on));
+  audio.title = on ? '暂停配乐' : '播放配乐';
+  audio.setAttribute('aria-label', audio.title);
+  $('.audio-ring').innerHTML = id('play-song').innerHTML = icon(on ? 'pause' : 'play');
+}
+async function runSong() {
+  if (!sound.paused) {
+    sound.pause();
+    updateAudio();
+    return;
+  }
+  try {
+    await sound.play();
+  } catch (e) {
+    if (e.name !== 'AbortError') toast('无法播放当前曲目');
+    updateAudio();
+  }
+}
+function togglePlayer(open) {
+  player.hidden = !open;
+  id('player-toggle').setAttribute('aria-expanded', String(open));
+  id('player-toggle').setAttribute('aria-label', open ? '收起播放器' : '打开音乐播放器');
+}
+switchSong(0, false);
+for (let i = 0; i < 27; i++) {
+  const bar = document.createElement('i');
+  bar.style.height = 3 + 17 * (Math.sin(i * 0.32) ** 2 * 0.4 + Math.cos(i * 1.64) ** 2 * 0.6) + 'px';
+  bar.style.animationDelay = -i * 0.162 + 's';
+  $('.wave').append(bar);
+}
+
+// 34s chorus night drop & idle day/night scheduler
+const IDLE_FIRST = 5000,
+  IDLE_NEXT = 8000;
+let idleClock,
+  lastXY = '';
+const canAutoInk = () =>
+  !reduce.matches &&
+  document.visibilityState === 'visible' &&
+  op.hidden &&
+  !pending &&
+  !id('exposure').open &&
+  player.hidden &&
+  !(song === 0 && sound.currentTime < CHORUS_NIGHT_AT && !chorusNightTriggered);
+function armIdle(delay = IDLE_FIRST) {
+  clearTimeout(idleClock);
+  idleClock = setTimeout(() => {
+    if (canAutoInk()) swapInk(true);
+    armIdle(IDLE_NEXT);
+  }, delay);
+}
+function triggerChorusNight() {
+  if (chorusNightTriggered) return;
+  chorusNightTriggered = true;
+  cancelAnimationFrame(chorusRAF);
+  chorusRAF = 0;
+  const pulse = id('eclipse-pulse');
+  if (pulse) {
+    pulse.classList.remove('burst');
+    void pulse.offsetWidth;
+    pulse.classList.add('burst');
+    setTimeout(() => pulse.classList.remove('burst'), 1350);
+  }
+  if (!document.documentElement.classList.contains('night')) {
+    swapInk('chorus', true);
+  } else {
+    theme(true, false);
+  }
+  armIdle(14000);
+}
+function watchChorusDrop() {
+  cancelAnimationFrame(chorusRAF);
+  chorusRAF = 0;
+  if (song !== 0 || chorusNightTriggered || sound.paused) return;
+  const tick = () => {
+    if (song !== 0 || chorusNightTriggered || sound.paused) {
+      chorusRAF = 0;
+      return;
+    }
+    if (sound.currentTime >= CHORUS_NIGHT_AT) {
+      triggerChorusNight();
+      return;
+    }
+    chorusRAF = requestAnimationFrame(tick);
+  };
+  chorusRAF = requestAnimationFrame(tick);
+}
+
 function routeInfo(target) {
   const [key, ref] = target.split('/');
   const n = chapters.findIndex((r) => r[0] === key);
@@ -109,7 +289,7 @@ function route() {
   const { key, n } = routeInfo(value);
   latest = value;
   togglePlayer(false);
-  stopIntro();
+  stopIntro(true);
   if (id('exposure').open) id('exposure').close();
   if (pending) return;
   if (!shown || key === shown || reduce.matches) {
@@ -153,28 +333,134 @@ function triggerArrive() {
   app.classList.add('arriving');
   setTimeout(() => app.classList.remove('arriving'), 850);
 }
-function stopIntro() {
+function stopIntro(skipped = false) {
   if (op.hidden) return;
   clearTimeout(doneIntro);
   clearTimeout(arriveTimer);
+  cancelAnimationFrame(introRAF);
+  introRAF = 0;
+  introStarted = false;
+  introFallbackStart = 0;
+  awaitingGesture = false;
+  op.classList.remove('holding', 'awaiting-gesture');
   op.hidden = true;
   app.inert = false;
   triggerArrive();
+  if (skipped && song === 0 && !chorusNightTriggered && !sound.paused) {
+    watchChorusDrop();
+  }
+}
+function syncIntroLoop() {
+  cancelAnimationFrame(introRAF);
+  introRAF = 0;
+  const tick = () => {
+    if (op.hidden) {
+      introRAF = 0;
+      return;
+    }
+    const t = introFallbackStart ? (performance.now() - introFallbackStart) / 1000 : sound.currentTime;
+    if (t >= INTRO_ARRIVE_AT) triggerArrive();
+    if (t >= INTRO_END_AT) {
+      stopIntro(false);
+      return;
+    }
+    introRAF = requestAnimationFrame(tick);
+  };
+  introRAF = requestAnimationFrame(tick);
+}
+function beginIntroMotion(useFallback = false) {
+  if (op.hidden || introStarted) return;
+  awaitingGesture = false;
+  introStarted = true;
+  introFallbackStart = useFallback ? performance.now() : 0;
+  op.classList.remove('awaiting-gesture', 'holding');
+  syncIntroLoop();
+}
+function launchIntroWithAudio(fromGesture = false) {
+  let playPromise;
+  try {
+    playPromise = sound.play();
+  } catch (e) {
+    if (!fromGesture && e && e.name === 'NotAllowedError') {
+      awaitingGesture = true;
+      op.classList.add('holding', 'awaiting-gesture');
+    } else {
+      beginIntroMotion(true);
+    }
+    return;
+  }
+  if (playPromise && typeof playPromise.then === 'function') {
+    playPromise
+      .then(() => {
+        if (op.hidden) return;
+        beginIntroMotion(false);
+      })
+      .catch((e) => {
+        if (op.hidden) return;
+        if (e && e.name === 'AbortError') return;
+        if (!fromGesture && e && e.name === 'NotAllowedError') {
+          awaitingGesture = true;
+          op.classList.add('holding', 'awaiting-gesture');
+        } else {
+          beginIntroMotion(true);
+        }
+      });
+  } else if (!sound.paused) {
+    beginIntroMotion(false);
+  }
 }
 function startIntro() {
   togglePlayer(false);
   clearTimeout(doneIntro);
   clearTimeout(arriveTimer);
+  cancelAnimationFrame(introRAF);
+  introRAF = 0;
   hasArrived = false;
+  introStarted = false;
+  introFallbackStart = 0;
+  awaitingGesture = false;
+  chorusNightTriggered = false;
+  theme(false, false);
+  if (song !== 0) switchSong(-song, false);
+  sound.pause();
+  try {
+    sound.currentTime = 0;
+  } catch {}
+  op.hidden = true;
+  op.classList.remove('awaiting-gesture');
+  op.classList.add('holding');
+  void op.offsetWidth;
   app.classList.remove('arriving');
   app.classList.add('pre-intro');
   op.hidden = false;
   app.inert = true;
   id('skip-intro').focus({ preventScroll: true });
-  arriveTimer = setTimeout(triggerArrive, reduce.matches ? 500 : 2450);
-  doneIntro = setTimeout(stopIntro, reduce.matches ? 1200 : 3010);
+  armIdle(IDLE_FIRST);
+  if (reduce.matches) {
+    op.classList.remove('holding');
+    sound.play().catch(() => {});
+    arriveTimer = setTimeout(triggerArrive, 500);
+    doneIntro = setTimeout(() => stopIntro(false), 1200);
+    return;
+  }
+  launchIntroWithAudio(false);
 }
-op.onclick = stopIntro;
+op.onclick = (e) => {
+  if (awaitingGesture) {
+    if (e.target.closest('#skip-intro')) {
+      awaitingGesture = false;
+      op.classList.remove('awaiting-gesture');
+      sound.play().catch(() => {});
+      stopIntro(true);
+      return;
+    }
+    awaitingGesture = false;
+    op.classList.remove('awaiting-gesture');
+    launchIntroWithAudio(true);
+    return;
+  }
+  stopIntro(true);
+};
 id('replay').onclick = startIntro;
 route();
 if (shown === 'home' && !location.hash && !reduce.matches) startIntro();
@@ -215,9 +501,24 @@ id('home').addEventListener(
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || id('exposure').open) return;
   if (!op.hidden) {
+    if (awaitingGesture) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        awaitingGesture = false;
+        op.classList.remove('awaiting-gesture');
+        sound.play().catch(() => {});
+        stopIntro(true);
+      } else if (!['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab'].includes(e.key)) {
+        e.preventDefault();
+        awaitingGesture = false;
+        op.classList.remove('awaiting-gesture');
+        launchIntroWithAudio(true);
+      }
+      return;
+    }
     if (['Escape', 'Enter', ' '].includes(e.key)) {
       e.preventDefault();
-      stopIntro();
+      stopIntro(true);
     }
     return;
   }
@@ -244,40 +545,6 @@ window.addEventListener('keydown', (e) => {
     go('journal/' + (((currentArticle + (e.key === 'ArrowRight' ? 1 : -1) + length) % length) + 1));
   }
 });
-function theme(night, persist = true) {
-  document.documentElement.classList.toggle('night', night);
-  id('theme').title = night ? '切换昼景' : '切换夜景';
-  id('theme').setAttribute('aria-label', id('theme').title);
-  id('theme').setAttribute('aria-pressed', String(night));
-  $('#theme span').textContent = night ? '夜' : '昼';
-  $('meta[name=theme-color]').content = night ? '#0a132c' : '#f4f6f7';
-  if (persist) {
-    try {
-      localStorage.setItem('viator-ink', night ? 'night' : 'day');
-    } catch {}
-  }
-}
-try {
-  theme(localStorage.getItem('viator-ink') === 'night');
-} catch {}
-let autoVT = null;
-function swapInk(auto = false) {
-  const swap = () => theme(!document.documentElement.classList.contains('night'), !auto);
-  if (!document.startViewTransition || reduce.matches) {
-    swap();
-    return;
-  }
-  if (auto) document.documentElement.classList.add('auto-ink');
-  const vt = document.startViewTransition(swap);
-  if (auto) {
-    autoVT = vt;
-    vt.finished.finally(() => {
-      document.documentElement.classList.remove('auto-ink');
-      if (autoVT === vt) autoVT = null;
-    });
-  }
-}
-id('theme').onclick = () => swapInk(false);
 const fs = id('full');
 if (!document.fullscreenEnabled) fs.hidden = true;
 fs.onclick = async () => {
@@ -294,58 +561,33 @@ document.addEventListener('fullscreenchange', () => {
   fs.setAttribute('aria-label', fs.title);
   fs.innerHTML = icon(on ? 'shrink' : 'expand');
 });
-const songs = [
-  ['dawn', '拂晓', 'First Light'],
-  ['twilight', '暮祷', 'Twilight'],
-];
-const sound = id('soundtrack'),
-  audio = id('audio');
-sound.volume = 0.36;
-let song = 0;
-function switchSong(step, play = true) {
-  song = (song + step + songs.length) % songs.length;
-  const [name, zh, en] = songs[song];
-  sound.pause();
-  sound.src = window.songFiles?.[name] || 'assets/' + name + '.mp3';
-  $('.track').innerHTML = zh + ' <em>' + en + '</em>';
-  $('.track-heading').textContent = pad(song + 1) + '　' + zh + ' / ' + en;
-  id('seek').value = 0;
-  if (play) runSong();
-}
-function updateAudio() {
-  const on = !sound.paused;
-  audio.setAttribute('aria-pressed', String(on));
-  audio.title = on ? '暂停配乐' : '播放配乐';
-  audio.setAttribute('aria-label', audio.title);
-  $('.audio-ring').innerHTML = id('play-song').innerHTML = icon(on ? 'pause' : 'play');
-}
-async function runSong() {
-  if (!sound.paused) {
-    sound.pause();
-    updateAudio();
-    return;
-  }
-  try {
-    await sound.play();
-  } catch (e) {
-    if (e.name !== 'AbortError') toast('无法播放当前曲目');
-    updateAudio();
-  }
-}
-function togglePlayer(open) {
-  player.hidden = !open;
-  id('player-toggle').setAttribute('aria-expanded', String(open));
-  id('player-toggle').setAttribute('aria-label', open ? '收起播放器' : '打开音乐播放器');
-}
-switchSong(0, false);
-for (let i = 0; i < 27; i++) {
-  const bar = document.createElement('i');
-  bar.style.height = 3 + 17 * (Math.sin(i * 0.32) ** 2 * 0.4 + Math.cos(i * 1.64) ** 2 * 0.6) + 'px';
-  bar.style.animationDelay = -i * 0.162 + 's';
-  $('.wave').append(bar);
-}
 audio.onclick = id('play-song').onclick = runSong;
-sound.onplay = sound.onpause = updateAudio;
+sound.onplay = () => {
+  updateAudio();
+  if (song === 0 && !chorusNightTriggered) watchChorusDrop();
+};
+sound.onplaying = () => {
+  updateAudio();
+  if (!op.hidden && introStarted && !introFallbackStart) {
+    op.classList.remove('holding');
+  }
+  if (song === 0 && !chorusNightTriggered) watchChorusDrop();
+};
+sound.onwaiting = () => {
+  if (!op.hidden && introStarted && !introFallbackStart) {
+    op.classList.add('holding');
+  }
+};
+sound.onpause = () => {
+  updateAudio();
+  cancelAnimationFrame(chorusRAF);
+  chorusRAF = 0;
+};
+sound.onerror = () => {
+  if (!op.hidden && !introStarted) {
+    beginIntroMotion(true);
+  }
+};
 id('volume').oninput = (e) => (sound.volume = Number(e.target.value));
 id('prev-song').onclick = () => switchSong(-1);
 id('next-song').onclick = () => switchSong(1);
@@ -358,12 +600,22 @@ document.addEventListener('pointerdown', (e) => {
   if (!player.hidden && !e.target.closest('#music')) togglePlayer(false);
 });
 id('seek').oninput = (e) => {
-  if (Number.isFinite(sound.duration)) sound.currentTime = (Number(e.target.value) * sound.duration) / 100;
+  if (Number.isFinite(sound.duration)) {
+    const nextTime = (Number(e.target.value) * sound.duration) / 100;
+    sound.currentTime = nextTime;
+    if (song === 0 && nextTime < CHORUS_NIGHT_AT - 1) {
+      chorusNightTriggered = false;
+      if (!sound.paused) watchChorusDrop();
+    }
+  }
 };
 sound.ontimeupdate = () => {
   const t = Math.floor(sound.currentTime);
   id('time').textContent = Math.floor(t / 60) + ':' + pad(t % 60);
   if (Number.isFinite(sound.duration)) id('seek').value = (100 * sound.currentTime) / sound.duration;
+  if (song === 0 && !sound.paused && !chorusNightTriggered && sound.currentTime >= CHORUS_NIGHT_AT) {
+    triggerChorusNight();
+  }
 };
 if (!reduce.matches) {
   const motes = id('motes');
@@ -427,31 +679,17 @@ id('exp-prev').onclick = () => expose(-1);
 id('exp-next').onclick = () => expose(1);
 split.oninput = scan;
 
-const IDLE_FIRST = 5000,
-  IDLE_NEXT = 8000;
-let idleClock,
-  lastXY = '';
-const canAutoInk = () =>
-  !reduce.matches &&
-  document.visibilityState === 'visible' &&
-  op.hidden &&
-  !pending &&
-  !id('exposure').open &&
-  player.hidden;
-function armIdle(delay = IDLE_FIRST) {
-  clearTimeout(idleClock);
-  idleClock = setTimeout(() => {
-    if (canAutoInk()) swapInk(true);
-    armIdle(IDLE_NEXT);
-  }, delay);
-}
 function wake(e) {
   if (e.type === 'pointermove') {
     const xy = e.clientX + ',' + e.clientY;
     if (xy === lastXY) return;
     lastXY = xy;
   }
-  if (autoVT && (e.type === 'pointerdown' || e.type === 'keydown')) autoVT.skipTransition();
+  if (autoVT && (e.type === 'pointerdown' || e.type === 'keydown')) {
+    try {
+      autoVT.skipTransition();
+    } catch {}
+  }
   armIdle(IDLE_FIRST);
 }
 ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach((t) =>

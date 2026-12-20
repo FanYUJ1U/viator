@@ -369,6 +369,114 @@ html.auto-ink::view-transition-new(root) {
   }
 }
 
+/* 34s chorus night drop */
+html.chorus-ink::view-transition-old(root) {
+  animation: chorus-old 1.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+  mix-blend-mode: normal;
+}
+html.chorus-ink::view-transition-new(root) {
+  animation: chorus-new 1.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+  mix-blend-mode: normal;
+}
+@keyframes chorus-old {
+  from {
+    opacity: 1;
+    filter: none;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0.45;
+    filter: brightness(0.65);
+    transform: scale(0.985);
+  }
+}
+@keyframes chorus-new {
+  0% {
+    clip-path: circle(0% at 50% 48%);
+    filter: brightness(1.35) contrast(1.12);
+  }
+  65% {
+    filter: brightness(1.08) contrast(1.04);
+  }
+  100% {
+    clip-path: circle(155% at 50% 48%);
+    filter: none;
+  }
+}
+#eclipse-pulse {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0;
+  overflow: hidden;
+}
+#eclipse-pulse::before,
+#eclipse-pulse::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%) scale(0.08);
+  border-radius: 50%;
+  pointer-events: none;
+}
+#eclipse-pulse::before {
+  width: 90vmax;
+  height: 90vmax;
+  background: radial-gradient(
+    circle,
+    rgba(210, 232, 255, 0.48) 0%,
+    rgba(108, 164, 255, 0.22) 22%,
+    rgba(10, 19, 44, 0) 62%
+  );
+  opacity: 0;
+}
+#eclipse-pulse::after {
+  width: 145vmax;
+  height: 145vmax;
+  border: 1.5px solid rgba(173, 212, 255, 0.85);
+  box-shadow:
+    0 0 36px rgba(108, 164, 255, 0.55),
+    inset 0 0 36px rgba(108, 164, 255, 0.35);
+  opacity: 0;
+}
+#eclipse-pulse.burst {
+  opacity: 1;
+}
+#eclipse-pulse.burst::before {
+  animation: pulse-flash 1.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+#eclipse-pulse.burst::after {
+  animation: pulse-ring 1.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes pulse-flash {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.12);
+  }
+  45% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+}
+@keyframes pulse-ring {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.02);
+  }
+  65% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #flock {
     display: none;

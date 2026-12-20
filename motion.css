@@ -10,7 +10,7 @@
   color: #153fb5;
   pointer-events: auto;
   cursor: pointer;
-  animation: unseal 3.02s cubic-bezier(0.72, 0.02, 0.28, 0.98) both;
+  animation: unseal 5.05s cubic-bezier(0.72, 0.02, 0.28, 0.98) both;
 }
 #overture:before {
   content: '';
@@ -19,7 +19,7 @@
   background:
     linear-gradient(transparent calc(50% - 0.5px), #0f3dc3aa 50%, transparent calc(50% + 0.5px)),
     linear-gradient(90deg, transparent calc(50% - 0.5px), #0f3dc388 50%, transparent calc(50% + 0.5px));
-  animation: axis 1.65s cubic-bezier(0.7, 0.02, 0.14, 1) both;
+  animation: axis 2.75s cubic-bezier(0.7, 0.02, 0.14, 1) both;
 }
 #overture:after {
   content: '';
@@ -33,13 +33,13 @@
   position: absolute;
   inset: 0;
   opacity: 0.56;
-  animation: approach 3.05s cubic-bezier(0.59, 0.1, 0.22, 0.93) both;
+  animation: approach 5.05s cubic-bezier(0.59, 0.1, 0.22, 0.93) both;
 }
 .orbis {
   position: absolute;
   width: min(86vw, 82svh);
   aspect-ratio: 1;
-  animation: unwind 2.92s cubic-bezier(0.55, 0.03, 0.1, 0.99) both;
+  animation: unwind 4.9s cubic-bezier(0.55, 0.03, 0.1, 0.99) both;
 }
 .orbis svg {
   width: 100%;
@@ -47,14 +47,14 @@
   overflow: visible;
 }
 .orbit-open {
-  animation: spin-up 2.9s cubic-bezier(0.66, 0.04, 0.14, 1) both;
+  animation: spin-up 4.85s cubic-bezier(0.66, 0.04, 0.14, 1) both;
 }
 .act-ink {
   position: absolute;
   width: min(95vw, 94svh);
   height: min(95vw, 94svh);
   mix-blend-mode: multiply;
-  animation: ink-close 3s ease both;
+  animation: ink-close 5s ease both;
 }
 .act-ink img {
   position: absolute;
@@ -67,7 +67,7 @@
     calc(var(--n) * 24% + 24.05%) 100%,
     calc(var(--n) * 24%) 100%
   );
-  animation: register 1.08s cubic-bezier(0.57, 0.04, 0.22, 1) calc(0.34s + var(--n) * 0.052s) both;
+  animation: register 1.75s cubic-bezier(0.57, 0.04, 0.22, 1) calc(0.55s + var(--n) * 0.085s) both;
 }
 .act-label {
   position: absolute;
@@ -84,7 +84,7 @@
   background: currentColor;
   opacity: 0.55;
   transform-origin: left;
-  animation: stretch 1.3s cubic-bezier(0.2, 0.55, 0.14, 1);
+  animation: stretch 2.15s cubic-bezier(0.2, 0.55, 0.14, 1) both;
 }
 .intro-type {
   position: absolute;
@@ -93,7 +93,7 @@
   text-align: center;
   padding: 1em;
   z-index: 2;
-  animation: manifest 3s ease both;
+  animation: manifest 4.95s ease both;
 }
 .intro-type div {
   font: 700 calc(var(--fit, 1) * clamp(54px, min(16vw, 13svh), 185px))/1.4 var(--zh);
@@ -133,7 +133,48 @@
   height: 4px;
   background: #1042b9;
   transform-origin: left;
-  animation: stretch 2.6s linear both;
+  animation: stretch 4.85s linear both;
+}
+#overture.holding,
+#overture.holding::before,
+#overture.holding * {
+  animation-play-state: paused !important;
+}
+.overture-cue {
+  position: absolute;
+  bottom: 16%;
+  z-index: 4;
+  display: grid;
+  gap: 6px;
+  text-align: center;
+  color: #153fb5;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+.overture-cue span {
+  font: 700 15px/1.4 var(--zh);
+  letter-spacing: 0.24em;
+}
+.overture-cue small {
+  font: italic 13px/1.2 var(--latin);
+  letter-spacing: 0.14em;
+  opacity: 0.72;
+}
+#overture.awaiting-gesture .overture-cue {
+  opacity: 1;
+}
+#overture.awaiting-gesture .overture-cue span {
+  animation: cue-breathe 2.2s ease-in-out infinite;
+}
+@keyframes cue-breathe {
+  0%,
+  100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 0.45;
+  }
 }
 @keyframes axis {
   0% {

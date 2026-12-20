@@ -15,15 +15,15 @@
 <link rel="stylesheet" href="style.css?v=3">
 <link rel="stylesheet" href="gallery.css">
 <link rel="stylesheet" href="chapters.css?v=2">
-<link rel="stylesheet" href="motion.css?v=4">
-<link rel="stylesheet" href="flight.css?v=1">
+<link rel="stylesheet" href="motion.css?v=5">
+<link rel="stylesheet" href="flight.css?v=2">
 <script src="content.js" defer></script>
 <script src="figure.js" defer></script>
 <script src="gallery.js" defer></script>
 <script src="chapters.js" defer></script>
 <script src="flock.js?v=1" defer></script>
 <script src="cursor.js?v=1" defer></script>
-<script src="main.js?v=2" defer></script>
+<script src="main.js?v=3" defer></script>
 </head>
 <body>
 <svg width="0" height="0" class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -77,13 +77,13 @@
  <div id="music">
   <button id="audio" aria-label="播放配乐" title="播放配乐" aria-pressed="false"><span class="audio-ring"><svg><use href="#play"/></svg></span></button>
   <button id="player-toggle" aria-label="打开音乐播放器" aria-expanded="false" aria-controls="player">
-   <span class="track">拂晓 <em>First Light</em></span><span class="wave" aria-hidden="true"></span>
+   <span class="track">浮世行记 <em>Viator</em></span><span class="wave" aria-hidden="true"></span>
   </button>
   <div id="player" hidden>
     <div><small>ORIGINAL SOUNDTRACK</small><button id="dismiss" aria-label="收起播放器"><svg><use href="#close"/></svg></button></div>
     <div class="track-heading"></div>
     <div><input type="range" aria-label="播放进度" id="seek" min="0" max="100" value="0" step=".1"><output id="time">0:00</output></div>
-    <div><button id="prev-song" aria-label="上一曲"><svg><use href="#skip"/></svg></button><button id="play-song" aria-label="播放或暂停"><svg><use href="#play"/></svg></button><button id="next-song" aria-label="下一曲"><svg><use href="#skip"/></svg></button><label>音量 <input id="volume" aria-label="音量" type="range" min="0" max="1" step=".01" value=".36"></label></div>
+    <div><button id="prev-song" aria-label="上一曲"><svg><use href="#skip"/></svg></button><button id="play-song" aria-label="播放或暂停"><svg><use href="#play"/></svg></button><button id="next-song" aria-label="下一曲"><svg><use href="#skip"/></svg></button><label>音量 <input id="volume" aria-label="音量" type="range" min="0" max="1" step=".01" value=".6"></label></div>
   </div>
  </div>
  <div class="folio-no"><span class="current">01</span><div class="ruler"><i></i></div><span>04</span></div>
@@ -121,13 +121,15 @@
  <div class="act-ink"></div>
  <div class="act-label"><span>V I A T O R</span><i></i><span>MMXXVI</span></div>
  <div class="intro-type"><div data-title>浮世行记</div><p data-subtitle>A Wanderer’s Journal</p></div>
+ <div class="overture-cue" aria-live="polite"><span>轻触画面或按任意键 · 伴乐启程</span><small>CLICK OR PRESS ANY KEY TO ENTER</small></div>
  <button id="skip-intro"><span>跳过开场</span><kbd>ESC</kbd><svg><use href="#arrow"/></svg></button>
  <div class="meter"></div>
 </div>
 <div id="shutter" aria-hidden="true"><div class="veil"></div><div class="imprint"><small></small><span></span><i class="rule"></i></div></div>
 <div id="flock" aria-hidden="true"></div>
 <div id="motes" aria-hidden="true"></div>
+<div id="eclipse-pulse" aria-hidden="true"></div>
 <div class="toast" role="status"></div>
-<audio id="soundtrack" loop preload="none"></audio>
+<audio id="soundtrack" loop preload="auto"></audio>
 </body>
 </html>
