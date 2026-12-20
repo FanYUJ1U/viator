@@ -464,13 +464,19 @@ function beginIntroMotion(useFallback = false) {
   syncIntroLoop();
 }
 function launchIntroWithAudio(fromGesture = false) {
+  if (fromGesture) {
+    op.classList.remove('awaiting-gesture');
+    op.classList.add('holding');
+    void op.offsetWidth;
+  }
   let playPromise;
   try {
     playPromise = sound.play();
   } catch (e) {
     if (!fromGesture && e && e.name === 'NotAllowedError') {
       awaitingGesture = true;
-      op.classList.add('holding', 'awaiting-gesture');
+      op.classList.remove('holding');
+      op.classList.add('awaiting-gesture');
     } else {
       beginIntroMotion(true);
     }
@@ -488,7 +494,8 @@ function launchIntroWithAudio(fromGesture = false) {
         if (e && e.name === 'AbortError') return;
         if (!fromGesture && e && e.name === 'NotAllowedError') {
           awaitingGesture = true;
-          op.classList.add('holding', 'awaiting-gesture');
+          op.classList.remove('holding');
+          op.classList.add('awaiting-gesture');
         } else {
           beginIntroMotion(true);
         }

@@ -137,33 +137,81 @@
 }
 #overture.holding,
 #overture.holding::before,
-#overture.holding * {
+#overture.holding *:not(.overture-cue) {
   animation-play-state: paused !important;
+}
+#overture.awaiting-gesture,
+#overture.awaiting-gesture::before,
+#overture.awaiting-gesture .passage,
+#overture.awaiting-gesture .orbis,
+#overture.awaiting-gesture .act-ink,
+#overture.awaiting-gesture .act-ink img,
+#overture.awaiting-gesture .act-label i,
+#overture.awaiting-gesture .intro-type,
+#overture.awaiting-gesture .meter {
+  animation: none;
+}
+#overture.awaiting-gesture::before {
+  transform: scale(0.75);
+  opacity: 0.45;
+}
+#overture.awaiting-gesture .passage {
+  opacity: 0.28;
+  transform: scale(1);
+}
+#overture.awaiting-gesture .orbis {
+  transform: scale(0.68);
+  opacity: 0.85;
+}
+#overture.awaiting-gesture .orbit-open {
+  animation: spin 64s linear infinite;
+}
+#overture.awaiting-gesture .act-ink {
+  opacity: 0;
+}
+#overture.awaiting-gesture .intro-type {
+  opacity: 0.94;
+  transform: none;
+  clip-path: none;
+}
+#overture.awaiting-gesture .meter {
+  transform: scaleX(0);
+  opacity: 0;
+}
+#overture.awaiting-gesture #skip-intro {
+  opacity: 0;
+  pointer-events: none;
 }
 .overture-cue {
   position: absolute;
-  bottom: 16%;
+  bottom: 14%;
   z-index: 4;
+  padding: 10px 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(21, 63, 181, 0.28);
+  background: rgba(255, 255, 255, 0.52);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   text-align: center;
   color: #153fb5;
   font: 700 15px/1.4 var(--zh);
   letter-spacing: 0.24em;
-  padding-left: 0.24em;
+  padding-left: calc(28px + 0.24em);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.35s ease, transform 0.35s ease;
 }
 #overture.awaiting-gesture .overture-cue {
   opacity: 1;
-  animation: cue-breathe 2.2s ease-in-out infinite;
+  animation: cue-breathe 2.6s ease-in-out infinite;
 }
 @keyframes cue-breathe {
   0%,
   100% {
-    opacity: 0.92;
+    opacity: 0.95;
   }
   50% {
-    opacity: 0.45;
+    opacity: 0.52;
   }
 }
 @keyframes axis {
