@@ -140,42 +140,6 @@
 #overture.holding * {
   animation-play-state: paused !important;
 }
-.overture-cue {
-  position: absolute;
-  bottom: 16%;
-  z-index: 4;
-  display: grid;
-  gap: 6px;
-  text-align: center;
-  color: #153fb5;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.35s ease;
-}
-.overture-cue span {
-  font: 700 15px/1.4 var(--zh);
-  letter-spacing: 0.24em;
-}
-.overture-cue small {
-  font: italic 13px/1.2 var(--latin);
-  letter-spacing: 0.14em;
-  opacity: 0.72;
-}
-#overture.awaiting-gesture .overture-cue {
-  opacity: 1;
-}
-#overture.awaiting-gesture .overture-cue span {
-  animation: cue-breathe 2.2s ease-in-out infinite;
-}
-@keyframes cue-breathe {
-  0%,
-  100% {
-    opacity: 0.92;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
 @keyframes axis {
   0% {
     transform: scale(0.04) rotate(-90deg);

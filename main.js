@@ -19,7 +19,8 @@ let pointerIndex = 0,
   chorusRAF = 0,
   introStarted = false,
   introFallbackStart = 0,
-  awaitingGesture = false,
+  introEpoch = 0,
+  silentUnlockBound = false,
   chorusNightTriggered = false,
   hasArrived = false,
   toastClock;
@@ -222,7 +223,7 @@ function triggerChorusNight() {
     pulse.classList.remove('burst');
     void pulse.offsetWidth;
     pulse.classList.add('burst');
-    setTimeout(() => pulse.classList.remove('burst'), 1350);
+    setTimeout(() => pulse.classList.remove('burst'), 2500);
   }
   if (!document.documentElement.classList.contains('night')) {
     swapInk('chorus', true);
@@ -333,6 +334,37 @@ function triggerArrive() {
   app.classList.add('arriving');
   setTimeout(() => app.classList.remove('arriving'), 850);
 }
+function removeSilentUnlock() {
+  if (!silentUnlockBound) return;
+  silentUnlockBound = false;
+  removeEventListener('pointerdown', silentUnlockHandler, true);
+  removeEventListener('keydown', silentUnlockHandler, true);
+}
+function silentUnlockHandler() {
+  removeSilentUnlock();
+  if (!sound.paused) return;
+  if (song === 0 && introEpoch) {
+    const elapsed = (performance.now() - introEpoch) / 1000;
+    if (elapsed > 0 && elapsed < CHORUS_NIGHT_AT - 1) {
+      const applySeek = () => {
+        try {
+          if (Number.isFinite(sound.duration) && elapsed < sound.duration) {
+            sound.currentTime = elapsed;
+          }
+        } catch {}
+      };
+      if (sound.readyState >= 1) applySeek();
+      else sound.addEventListener('loadedmetadata', applySeek, { once: true });
+    }
+  }
+  sound.play().catch(() => {});
+}
+function installSilentUnlock() {
+  if (silentUnlockBound) return;
+  silentUnlockBound = true;
+  addEventListener('pointerdown', silentUnlockHandler, { capture: true });
+  addEventListener('keydown', silentUnlockHandler, { capture: true });
+}
 function stopIntro(skipped = false) {
   if (op.hidden) return;
   clearTimeout(doneIntro);
@@ -341,8 +373,7 @@ function stopIntro(skipped = false) {
   introRAF = 0;
   introStarted = false;
   introFallbackStart = 0;
-  awaitingGesture = false;
-  op.classList.remove('holding', 'awaiting-gesture');
+  op.classList.remove('holding');
   op.hidden = true;
   app.inert = false;
   triggerArrive();
@@ -369,48 +400,15 @@ function syncIntroLoop() {
   introRAF = requestAnimationFrame(tick);
 }
 function beginIntroMotion(useFallback = false) {
-  if (op.hidden || introStarted) return;
-  awaitingGesture = false;
+  if (op.hidden) return;
   introStarted = true;
-  introFallbackStart = useFallback ? performance.now() : 0;
-  op.classList.remove('awaiting-gesture', 'holding');
+  introFallbackStart = useFallback ? introEpoch || performance.now() : 0;
+  op.classList.remove('holding');
   syncIntroLoop();
-}
-function launchIntroWithAudio(fromGesture = false) {
-  let playPromise;
-  try {
-    playPromise = sound.play();
-  } catch (e) {
-    if (!fromGesture && e && e.name === 'NotAllowedError') {
-      awaitingGesture = true;
-      op.classList.add('holding', 'awaiting-gesture');
-    } else {
-      beginIntroMotion(true);
-    }
-    return;
-  }
-  if (playPromise && typeof playPromise.then === 'function') {
-    playPromise
-      .then(() => {
-        if (op.hidden) return;
-        beginIntroMotion(false);
-      })
-      .catch((e) => {
-        if (op.hidden) return;
-        if (e && e.name === 'AbortError') return;
-        if (!fromGesture && e && e.name === 'NotAllowedError') {
-          awaitingGesture = true;
-          op.classList.add('holding', 'awaiting-gesture');
-        } else {
-          beginIntroMotion(true);
-        }
-      });
-  } else if (!sound.paused) {
-    beginIntroMotion(false);
-  }
 }
 function startIntro() {
   togglePlayer(false);
+  removeSilentUnlock();
   clearTimeout(doneIntro);
   clearTimeout(arriveTimer);
   cancelAnimationFrame(introRAF);
@@ -418,7 +416,7 @@ function startIntro() {
   hasArrived = false;
   introStarted = false;
   introFallbackStart = 0;
-  awaitingGesture = false;
+  introEpoch = performance.now();
   chorusNightTriggered = false;
   theme(false, false);
   if (song !== 0) switchSong(-song, false);
@@ -427,8 +425,7 @@ function startIntro() {
     sound.currentTime = 0;
   } catch {}
   op.hidden = true;
-  op.classList.remove('awaiting-gesture');
-  op.classList.add('holding');
+  op.classList.remove('holding');
   void op.offsetWidth;
   app.classList.remove('arriving');
   app.classList.add('pre-intro');
@@ -437,30 +434,41 @@ function startIntro() {
   id('skip-intro').focus({ preventScroll: true });
   armIdle(IDLE_FIRST);
   if (reduce.matches) {
-    op.classList.remove('holding');
-    sound.play().catch(() => {});
+    sound.play().catch(() => installSilentUnlock());
     arriveTimer = setTimeout(triggerArrive, 500);
     doneIntro = setTimeout(() => stopIntro(false), 1200);
     return;
   }
-  launchIntroWithAudio(false);
-}
-op.onclick = (e) => {
-  if (awaitingGesture) {
-    if (e.target.closest('#skip-intro')) {
-      awaitingGesture = false;
-      op.classList.remove('awaiting-gesture');
-      sound.play().catch(() => {});
-      stopIntro(true);
-      return;
-    }
-    awaitingGesture = false;
-    op.classList.remove('awaiting-gesture');
-    launchIntroWithAudio(true);
+  beginIntroMotion(true);
+  let playPromise;
+  try {
+    playPromise = sound.play();
+  } catch (e) {
+    if (e && e.name === 'NotAllowedError') installSilentUnlock();
     return;
   }
-  stopIntro(true);
-};
+  if (playPromise && typeof playPromise.then === 'function') {
+    playPromise
+      .then(() => {
+        removeSilentUnlock();
+        if (op.hidden) return;
+        const elapsed = (performance.now() - introEpoch) / 1000;
+        if (elapsed < 0.8) {
+          introFallbackStart = 0;
+          syncIntroLoop();
+        }
+      })
+      .catch((e) => {
+        if (e && e.name === 'NotAllowedError') {
+          installSilentUnlock();
+        }
+      });
+  } else if (!sound.paused) {
+    introFallbackStart = 0;
+    syncIntroLoop();
+  }
+}
+op.onclick = () => stopIntro(true);
 id('replay').onclick = startIntro;
 route();
 if (shown === 'home' && !location.hash && !reduce.matches) startIntro();
@@ -501,21 +509,6 @@ id('home').addEventListener(
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || id('exposure').open) return;
   if (!op.hidden) {
-    if (awaitingGesture) {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        awaitingGesture = false;
-        op.classList.remove('awaiting-gesture');
-        sound.play().catch(() => {});
-        stopIntro(true);
-      } else if (!['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab'].includes(e.key)) {
-        e.preventDefault();
-        awaitingGesture = false;
-        op.classList.remove('awaiting-gesture');
-        launchIntroWithAudio(true);
-      }
-      return;
-    }
     if (['Escape', 'Enter', ' '].includes(e.key)) {
       e.preventDefault();
       stopIntro(true);

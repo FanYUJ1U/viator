@@ -369,38 +369,21 @@ html.auto-ink::view-transition-new(root) {
   }
 }
 
-/* 34s chorus night drop */
+/* 34s chorus night drop (slow, GPU-composited, zero-jank) */
 html.chorus-ink::view-transition-old(root) {
-  animation: chorus-old 1.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: none;
   mix-blend-mode: normal;
 }
 html.chorus-ink::view-transition-new(root) {
-  animation: chorus-new 1.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: chorus-new 2.4s cubic-bezier(0.28, 0.08, 0.22, 1) both;
   mix-blend-mode: normal;
 }
-@keyframes chorus-old {
+@keyframes chorus-new {
   from {
-    opacity: 1;
-    filter: none;
-    transform: scale(1);
+    clip-path: circle(0% at 50% 48%);
   }
   to {
-    opacity: 0.45;
-    filter: brightness(0.65);
-    transform: scale(0.985);
-  }
-}
-@keyframes chorus-new {
-  0% {
-    clip-path: circle(0% at 50% 48%);
-    filter: brightness(1.35) contrast(1.12);
-  }
-  65% {
-    filter: brightness(1.08) contrast(1.04);
-  }
-  100% {
-    clip-path: circle(155% at 50% 48%);
-    filter: none;
+    clip-path: circle(150% at 50% 48%);
   }
 }
 #eclipse-pulse {
@@ -410,6 +393,7 @@ html.chorus-ink::view-transition-new(root) {
   pointer-events: none;
   opacity: 0;
   overflow: hidden;
+  contain: strict;
 }
 #eclipse-pulse::before,
 #eclipse-pulse::after {
@@ -417,63 +401,61 @@ html.chorus-ink::view-transition-new(root) {
   position: absolute;
   left: 50%;
   top: 48%;
-  transform: translate(-50%, -50%) scale(0.08);
+  transform: translate3d(-50%, -50%, 0) scale(0.06);
   border-radius: 50%;
   pointer-events: none;
+  will-change: transform, opacity;
 }
 #eclipse-pulse::before {
-  width: 90vmax;
-  height: 90vmax;
+  width: 75vmax;
+  height: 75vmax;
   background: radial-gradient(
     circle,
-    rgba(210, 232, 255, 0.48) 0%,
-    rgba(108, 164, 255, 0.22) 22%,
-    rgba(10, 19, 44, 0) 62%
+    rgba(210, 232, 255, 0.34) 0%,
+    rgba(108, 164, 255, 0.14) 28%,
+    rgba(10, 19, 44, 0) 68%
   );
   opacity: 0;
 }
 #eclipse-pulse::after {
-  width: 145vmax;
-  height: 145vmax;
-  border: 1.5px solid rgba(173, 212, 255, 0.85);
-  box-shadow:
-    0 0 36px rgba(108, 164, 255, 0.55),
-    inset 0 0 36px rgba(108, 164, 255, 0.35);
+  width: 100vmax;
+  height: 100vmax;
+  border: 1.5px solid rgba(156, 202, 255, 0.65);
   opacity: 0;
 }
 #eclipse-pulse.burst {
   opacity: 1;
 }
 #eclipse-pulse.burst::before {
-  animation: pulse-flash 1.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pulse-flash 2.4s cubic-bezier(0.28, 0.08, 0.22, 1) both;
 }
 #eclipse-pulse.burst::after {
-  animation: pulse-ring 1.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pulse-ring 2.4s cubic-bezier(0.28, 0.08, 0.22, 1) both;
 }
 @keyframes pulse-flash {
   0% {
-    opacity: 0.95;
-    transform: translate(-50%, -50%) scale(0.12);
+    opacity: 0.82;
+    transform: translate3d(-50%, -50%, 0) scale(0.1);
   }
-  45% {
-    opacity: 0.4;
+  50% {
+    opacity: 0.32;
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(1.25);
+    transform: translate3d(-50%, -50%, 0) scale(1.2);
   }
 }
 @keyframes pulse-ring {
   0% {
-    opacity: 0.95;
-    transform: translate(-50%, -50%) scale(0.02);
+    opacity: 0.85;
+    transform: translate3d(-50%, -50%, 0) scale(0.02);
   }
-  65% {
-    opacity: 0.55;
+  70% {
+    opacity: 0.38;
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(1.08);
+    transform: translate3d(-50%, -50%, 0) scale(1.18);
   }
 }
 
