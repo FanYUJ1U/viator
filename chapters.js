@@ -25,6 +25,34 @@ async function copyWithFallback(value, label, fallbackNode) {
   }
 }
 
+// Editorial line breaks and emphasis are separate from the original copy.
+const noteLayout = {
+  'METHOD · 01': {
+    label: 'AIGC 视频工作流与质控',
+    secondLine: '与质控方法论',
+    highlights: ['产品结构飘移与包装文字畸变', '严格几何与字体约束', '现象 → 影响 → 修改动作'],
+  },
+  'METHOD · 02': {
+    label: '品牌规范与电商详情页',
+    secondLine: '品牌规范与高转化详情体系',
+    highlights: ['信息阅读秩序', '可复用模板', '栅格与尺度逻辑'],
+  },
+  'METHOD · 03': {
+    label: 'Vibe Coding 与 AI Agent',
+    secondLine: '自动化设计工作流',
+    highlights: ['静态视觉稿', 'AI Agent 工作流', '核心创意方向与细节打磨'],
+  },
+};
+
+function noteParagraph(text, phrase) {
+  const p = element('p', text);
+  if (phrase && text.includes(phrase)) {
+    const start = text.indexOf(phrase);
+    p.replaceChildren(text.slice(0, start), element('strong', phrase, phrase.includes('→') ? 'note-steps' : ''), text.slice(start + phrase.length));
+  }
+  return p;
+}
+
 function renderJournal(page, index) {
   const notes = archiveData.journal,
     article = notes[index];
@@ -39,7 +67,8 @@ function renderJournal(page, index) {
     notes.forEach((item, n) => {
       const link = element('a');
       link.href = '#journal/' + (n + 1);
-      link.append(element('em', pad(n + 1)), element('span', item.title));
+      link.setAttribute('aria-label', item.title);
+      link.append(element('em', pad(n + 1)), element('span', noteLayout[item.date]?.label || item.title));
       link.insertAdjacentHTML('beforeend', icon('arrow'));
       $('.journal-nav').append(link);
     });
@@ -57,7 +86,13 @@ function renderJournal(page, index) {
     element('span', article.type + '　/　' + article.date),
     element('i', pad(index + 1) + '   /   ' + pad(notes.length)),
   );
-  leaf.append(head, element('h2', article.title), ...article.paragraphs.map((s) => element('p', s)), controls);
+  const layout = noteLayout[article.date];
+  const title = element('h2', article.title);
+  if (layout && article.title.endsWith(layout.secondLine)) {
+    title.replaceChildren(article.title.slice(0, -layout.secondLine.length), element('span', layout.secondLine));
+  }
+  const paragraphs = article.paragraphs.map((text, n) => noteParagraph(text, layout?.highlights[n]));
+  leaf.append(head, title, ...paragraphs, controls);
   const reader = $('.reading');
   reader.replaceChildren(leaf);
   reader.scrollTop = 0;
