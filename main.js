@@ -99,6 +99,9 @@ try {
   theme(localStorage.getItem('viator-ink') === 'night');
 } catch {}
 let autoVT = null;
+let manualInk = false;
+let lastTrackTime = 0;
+let introTimeout;
 function swapInk(mode = false, forceNight = null) {
   const isAuto = mode === true;
   const isChorus = mode === 'chorus';
@@ -131,7 +134,10 @@ function swapInk(mode = false, forceNight = null) {
     vt.finished.catch(() => {});
   }
 }
-id('theme').onclick = () => swapInk(false);
+id('theme').onclick = () => {
+  manualInk = true;
+  swapInk(false);
+};
 
 // Audio setup (initialized before intro so opening & soundtrack stay locked in sync)
 const songs = [
@@ -145,6 +151,7 @@ sound.volume = 0.6;
 id('volume').value = '0.6';
 let song = 0;
 function switchSong(step, play = true) {
+  lastTrackTime = 0;
   song = (song + step + songs.length) % songs.length;
   const [name, zh, en] = songs[song];
   sound.pause();
@@ -194,25 +201,18 @@ for (let i = 0; i < 27; i++) {
   $('.wave').append(bar);
 }
 
-// 34s chorus night drop & idle day/night scheduler
-const IDLE_FIRST = 5000,
-  IDLE_NEXT = 8000;
-let idleClock,
-  lastXY = '';
-const canAutoInk = () =>
-  !reduce.matches &&
-  document.visibilityState === 'visible' &&
-  op.hidden &&
-  !pending &&
-  !id('exposure').open &&
-  player.hidden &&
-  !(song === 0 && sound.currentTime < CHORUS_NIGHT_AT && !chorusNightTriggered);
-function armIdle(delay = IDLE_FIRST) {
-  clearTimeout(idleClock);
-  idleClock = setTimeout(() => {
-    if (canAutoInk()) swapInk(true);
-    armIdle(IDLE_NEXT);
-  }, delay);
+// Native loop playback wraps without an ended event. Only restart the
+// lighting sequence on the home screen, never while reading or seeking.
+function checkDawn(t) {
+  const wrapped = song === 0 && !sound.paused && t < 2 &&
+    lastTrackTime > CHORUS_NIGHT_AT && lastTrackTime >= sound.duration - 2;
+  lastTrackTime = t;
+  if (!wrapped || !chorusNightTriggered || manualInk || reduce.matches ||
+      shown !== 'home' || document.visibilityState !== 'visible' || !op.hidden ||
+      pending || id('exposure').open || !player.hidden) return;
+  if (document.documentElement.classList.contains('night')) swapInk(true, false);
+  chorusNightTriggered = false;
+  watchChorusDrop();
 }
 function triggerChorusNight() {
   if (chorusNightTriggered) return;
@@ -231,7 +231,6 @@ function triggerChorusNight() {
   } else {
     theme(true, false);
   }
-  armIdle(14000);
 }
 function watchChorusDrop() {
   cancelAnimationFrame(chorusRAF);
@@ -420,8 +419,17 @@ function tryAutoPlay(syncIntro = false) {
     }
   }
 }
+// Only guard a pending play request or a stalled stream. Never advance
+// the soundtrack, time out the entry prompt, or replace its playback clock.
+function guardIntro() {
+  clearTimeout(introTimeout);
+  introTimeout = setTimeout(() => {
+    if (!op.hidden && !awaitingGesture) stopIntro(true);
+  }, 8000);
+}
 function stopIntro(skipped = false) {
   if (op.hidden) return;
+  clearTimeout(introTimeout);
   clearTimeout(doneIntro);
   clearTimeout(arriveTimer);
   cancelAnimationFrame(introRAF);
@@ -458,12 +466,14 @@ function syncIntroLoop() {
 function beginIntroMotion(useFallback = false) {
   if (op.hidden || introStarted) return;
   awaitingGesture = false;
+  clearTimeout(introTimeout);
   introStarted = true;
   introFallbackStart = useFallback ? performance.now() : 0;
   op.classList.remove('awaiting-gesture', 'holding');
   syncIntroLoop();
 }
 function launchIntroWithAudio(fromGesture = false) {
+  guardIntro();
   let playPromise;
   try {
     playPromise = sound.play();
@@ -501,6 +511,7 @@ function launchIntroWithAudio(fromGesture = false) {
 function startIntro() {
   togglePlayer(false);
   removeSilentUnlock();
+  clearTimeout(introTimeout);
   clearTimeout(doneIntro);
   clearTimeout(arriveTimer);
   cancelAnimationFrame(introRAF);
@@ -509,6 +520,8 @@ function startIntro() {
   introStarted = false;
   introFallbackStart = 0;
   awaitingGesture = false;
+  manualInk = false;
+  lastTrackTime = 0;
   introEpoch = performance.now();
   chorusNightTriggered = false;
   theme(false, false);
@@ -526,7 +539,6 @@ function startIntro() {
   op.hidden = false;
   app.inert = true;
   id('skip-intro').focus({ preventScroll: true });
-  armIdle(IDLE_FIRST);
   if (reduce.matches) {
     op.classList.remove('holding');
     tryAutoPlay(false);
@@ -660,6 +672,7 @@ sound.onplay = () => {
   if (song === 0 && !chorusNightTriggered) watchChorusDrop();
 };
 sound.onplaying = () => {
+  clearTimeout(introTimeout);
   updateAudio();
   if (!op.hidden && introStarted && !introFallbackStart) {
     op.classList.remove('holding');
@@ -669,6 +682,7 @@ sound.onplaying = () => {
 sound.onwaiting = () => {
   if (!op.hidden && introStarted && !introFallbackStart) {
     op.classList.add('holding');
+    guardIntro();
   }
 };
 sound.onpause = () => {
@@ -677,9 +691,9 @@ sound.onpause = () => {
   chorusRAF = 0;
 };
 sound.onerror = () => {
-  if (!op.hidden && !introStarted) {
-    beginIntroMotion(true);
-  }
+  if (op.hidden || awaitingGesture || introFallbackStart) return;
+  if (introStarted) stopIntro(true);
+  else beginIntroMotion(true);
 };
 id('volume').oninput = (e) => (sound.volume = Number(e.target.value));
 id('prev-song').onclick = () => switchSong(-1);
@@ -695,6 +709,7 @@ document.addEventListener('pointerdown', (e) => {
 id('seek').oninput = (e) => {
   if (Number.isFinite(sound.duration)) {
     const nextTime = (Number(e.target.value) * sound.duration) / 100;
+    lastTrackTime = nextTime;
     sound.currentTime = nextTime;
     if (song === 0 && nextTime < CHORUS_NIGHT_AT - 1) {
       chorusNightTriggered = false;
@@ -703,6 +718,7 @@ id('seek').oninput = (e) => {
   }
 };
 sound.ontimeupdate = () => {
+  checkDawn(sound.currentTime);
   const t = Math.floor(sound.currentTime);
   id('time').textContent = Math.floor(t / 60) + ':' + pad(t % 60);
   if (Number.isFinite(sound.duration)) id('seek').value = (100 * sound.currentTime) / sound.duration;
@@ -771,22 +787,3 @@ id('exp-close').onclick = () => compare.close();
 id('exp-prev').onclick = () => expose(-1);
 id('exp-next').onclick = () => expose(1);
 split.oninput = scan;
-
-function wake(e) {
-  if (e.type === 'pointermove') {
-    const xy = e.clientX + ',' + e.clientY;
-    if (xy === lastXY) return;
-    lastXY = xy;
-  }
-  if (autoVT && (e.type === 'pointerdown' || e.type === 'keydown')) {
-    try {
-      autoVT.skipTransition();
-    } catch {}
-  }
-  armIdle(IDLE_FIRST);
-}
-['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach((t) =>
-  addEventListener(t, wake, { passive: true, capture: true }),
-);
-document.addEventListener('visibilitychange', () => armIdle(IDLE_FIRST));
-armIdle(IDLE_FIRST);
